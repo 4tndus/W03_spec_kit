@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "nickname": "서연",
+    "email": "seoyeon@example.com",
+    "joinedAt": "2026-01-05"
+  },
+  {
+    "id": 2,
+    "nickname": "지원",
+    "email": "jiwon@example.com",
+    "joinedAt": "2026-01-08"
+  },
+  {
+    "id": 3,
+    "nickname": "하은",
+    "email": "haeun@example.com",
+    "joinedAt": "2026-01-12"
+  },
+  {
+    "id": 4,
+    "nickname": "민서",
+    "email": "minseo@example.com",
+    "joinedAt": "2026-02-02"
+  },
+  {
+    "id": 5,
+    "nickname": "가온",
+    "email": "gaon@example.com",
+    "joinedAt": "2026-02-14"
+  },
+  {
+    "id": 6,
+    "nickname": null,
+    "email": "deleted_6@example.com",
+    "joinedAt": "2026-01-20"
+  }
+]

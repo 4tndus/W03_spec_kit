@@ -1,0 +1,6 @@
+# GitHub 에 올리면 안 되는 것 — 지우지 마세요
+node_modules/
+.env
+*.db
+*.pem
+.DS_Store

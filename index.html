@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>캠퍼스 공간 리뷰</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, 'Noto Sans KR', sans-serif;
+         margin: 0; background: #f7f7f9; color: #1c1c22; }
+  header { background: #fff; border-bottom: 1px solid #e5e5ea; padding: 18px 20px; }
+  h1 { margin: 0; font-size: 20px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  input, select, button { font: inherit; padding: 8px 12px; border: 1px solid #d5d5dd;
+                          border-radius: 8px; background: #fff; }
+  button { cursor: pointer; }
+  .count { color: #6b6b76; font-size: 14px; margin-bottom: 10px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid;
+       grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  li { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; overflow: hidden; }
+  .thumb { width: 100%; height: 140px; object-fit: cover; display: block; background: #ececed; }
+  .noimg { width: 100%; height: 140px; background: #ececed; display: flex;
+           align-items: center; justify-content: center; color: #a0a0aa; font-size: 13px; }
+  .body { padding: 12px 14px; }
+  .name { font-weight: 700; font-size: 15px; margin: 0 0 4px; }
+  .meta { color: #6b6b76; font-size: 13px; margin: 0 0 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 12px; background: #f0f0f4; border-radius: 999px; padding: 2px 9px; color: #4a4a55; }
+  .state { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px;
+           padding: 48px 20px; text-align: center; color: #6b6b76; }
+  .state strong { display: block; color: #1c1c22; font-size: 16px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header><div class="wrap" style="padding:0"><h1>캠퍼스 공간 리뷰</h1></div></header>
+
+<div class="wrap">
+  <div class="controls">
+    <input id="search" placeholder="공간 이름 검색…" style="flex:1;min-width:180px">
+    <select id="sort">
+      <option value="rating">평점순</option>
+      <option value="count">리뷰 많은 순</option>
+      <option value="name">이름순</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
+      <input type="checkbox" id="quiet"> 조용함만
+    </label>
+  </div>
+
+  <div id="app"></div>
+</div>
+
+<script>
+/* ────────────────────────────────────────────────────────────
+   TODO 로 표시된 곳이 여러분이 채울 부분입니다.
+   주차별로 조금씩 채워 나갑니다 — 한 번에 다 하지 마세요.
+
+   W9  : renderList / stateOf  (목록 + 네 가지 상태)
+   W10 : getVisible            (검색 · 필터 · 정렬)
+   W11 : withStats             (매번 계산 → 미리 계산)
+   ──────────────────────────────────────────────────────────── */
+
+let state = {
+  loading: true,
+  error: null,
+  places: [],
+  reviews: [],
+  users: [],
+  keyword: '',
+  onlyQuiet: false,
+  sortBy: 'rating',
+};
+
+const app = document.getElementById('app');
+
+/* ── 데이터 불러오기 ─────────────────────────────────────── */
+async function load() {
+  try {
+    const [places, reviews, users] = await Promise.all([
+      fetch('./seed/places.json').then(r => r.json()),
+      fetch('./seed/reviews.json').then(r => r.json()),
+      fetch('./seed/users.json').then(r => r.json()),
+    ]);
+    state.places = places;
+    state.reviews = reviews;
+    state.users = users;
+  } catch (e) {
+    state.error = e.message;
+  } finally {
+    state.loading = false;
+    render();
+  }
+}
+
+/* ── 평균 평점 · 리뷰 수 계산 ────────────────────────────
+   TODO(W9): 한 공간의 평균 평점과 리뷰 수를 구하세요.
+             리뷰가 0개면 avg 는 null 이어야 합니다. (0 이 아닙니다!)
+   TODO(W11): 목록을 그릴 때마다 이 함수를 place 개수만큼 부르면 느립니다.
+              미리 한 번 계산해 두는 방법을 찾아보세요.            */
+function statsOf(place) {
+  // 예시 구조 — 채워 넣으세요
+  // const rs = state.reviews.filter(r => r.placeId === place.id);
+  return { count: 0, avg: null };
+}
+
+/* ── 보여줄 목록 계산 ───────────────────────────────────
+   TODO(W10): 검색 · 필터 · 정렬을 여기서 처리하세요.
+              원본 state.places 는 절대 건드리지 마세요.        */
+function getVisible() {
+  return state.places;
+}
+
+/* ── 화면 상태 판별 ─────────────────────────────────────
+   TODO(W9): 'loading' | 'error' | 'empty' | 'list' 중 하나를 반환.
+             순서가 곧 우선순위입니다.                          */
+function stateOf(visible) {
+  return 'list';
+}
+
+/* ── 카드 한 장 ─────────────────────────────────────────
+   TODO(W9): photo 가 null 인 공간이 있습니다. 깨진 이미지가 뜨지 않게.
+             avg 가 null 이면 "아직 리뷰가 없어요" 로.            */
+function cardHTML(place) {
+  const { count, avg } = statsOf(place);
+  return `
+    <li>
+      <div class="noimg">이미지 준비 중</div>
+      <div class="body">
+        <p class="name">${place.name}</p>
+        <p class="meta">평점 · 리뷰 수를 여기에</p>
+        <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </li>`;
+}
+
+/* ── 그리기 ─────────────────────────────────────────────── */
+function render() {
+  const visible = getVisible();
+  const view = stateOf(visible);
+
+  if (view === 'loading') {
+    app.innerHTML = `<div class="state">불러오는 중…</div>`;
+    return;
+  }
+  if (view === 'error') {
+    app.innerHTML = `<div class="state">
+        <strong>공간을 불러오지 못했어요</strong>
+        잠시 후 다시 시도해 주세요
+        <div style="margin-top:12px"><button onclick="load()">다시 시도</button></div>
+      </div>`;
+    return;
+  }
+  if (view === 'empty') {
+    // TODO(W10): 검색·필터 때문에 비었는지, 원래 없는지 구분해서 다른 문구를 보여주세요.
+    app.innerHTML = `<div class="state"><strong>아직 등록된 공간이 없어요</strong></div>`;
+    return;
+  }
+
+  app.innerHTML =
+    `<p class="count">전체 ${state.places.length}개 중 ${visible.length}개 표시</p>
+     <ul>${visible.map(cardHTML).join('')}</ul>`;
+}
+
+/* ── 이벤트 ─────────────────────────────────────────────── */
+document.getElementById('search').addEventListener('input', e => {
+  state.keyword = e.target.value; render();
+});
+document.getElementById('quiet').addEventListener('change', e => {
+  state.onlyQuiet = e.target.checked; render();
+});
+document.getElementById('sort').addEventListener('change', e => {
+  state.sortBy = e.target.value; render();
+});
+
+load();
+</script>
+</body>
+</html>
