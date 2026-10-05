@@ -100,9 +100,10 @@ async function load() {
    TODO(W11): 목록을 그릴 때마다 이 함수를 place 개수만큼 부르면 느립니다.
               미리 한 번 계산해 두는 방법을 찾아보세요.            */
 function statsOf(place) {
-  // 예시 구조 — 채워 넣으세요
-  // const rs = state.reviews.filter(r => r.placeId === place.id);
-  return { count: 0, avg: null };
+  const rs = state.reviews.filter(r => r.placeId === place.id);
+  if (rs.length === 0) return { count: 0, avg: null };
+  const sum = rs.reduce((acc, r) => acc + r.rating, 0);
+  return { count: rs.length, avg: sum / rs.length };
 }
 
 /* ── 보여줄 목록 계산 ───────────────────────────────────
@@ -129,7 +130,7 @@ function cardHTML(place) {
       <div class="noimg">이미지 준비 중</div>
       <div class="body">
         <p class="name">${place.name}</p>
-        <p class="meta">평점 · 리뷰 수를 여기에</p>
+        <p class="meta">${avg === null ? '아직 리뷰가 없어요' : `평점 ${avg.toFixed(1)} · 리뷰 ${count}개`}</p>
         <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
       </div>
     </li>`;

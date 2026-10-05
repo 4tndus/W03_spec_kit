@@ -98,7 +98,7 @@
 | | |
 |---|---|
 | GitHub 저장소 URL | https://github.com/4tndus/W03_spec_kit.git |
-| 쓰는 AI 도구 | [o] Gemini CLI  [ ] Claude Code  [ ] Codex CLI |
+| 쓰는 AI 도구 | [ ] Gemini CLI  [o] Claude Code  [ ] Codex CLI |
 
 ---
 
@@ -125,12 +125,26 @@ Network 탭에 뜬 순서 그대로입니다. 브라우저가 **두 번에 나�
 |---|---|---|---|
 | 1 | 브라우저 | 주소창에 `localhost:8000` 을 치면 `index.html` 을 달라고 요청한다 | 내 노트북 |
 | 2 | 서버 | 브라우저의 요청을 받아 `index.html` 파일을 찾아서 응답으로 돌려준다 | 내 노트북 |
-| 3 | 브라우저 | `index.html`을 받아 실행하고, 그 안의 `load()`함수가 `places.json', review.json', 'users.json` 세 파일을 서버에 요청한다 | 내 노트북 |
+| 3 | 브라우저 | `index.html`을 받아 실행하고, 그 안의 `load()`함수가 `places.json`, `reviews.json`, `users.json` 세 파일을 서버에 요청한다 | 내 노트북 |
 
 > 1번 줄은 예시로 채워 두었습니다. **2 · 3번 줄만 채우세요.**
 > 3번 줄에는 **어떤 파일들이** 요청됐는지 이름을 적으세요 (Network 탭에 그대로 보입니다).
 
 지금 내 프로젝트에 대해 — 한 줄씩
+
+---
+
+## 6. 서버 카드 — 콘솔을 보고 옮겨 적기
+
+| 항목 | 값 |
+|---|---|
+| 리전 | 서울 (ap-northeast-2) |
+| 인스턴스 유형 | t3.micro |
+| 퍼블릭 IPv4 주소 | 3.39.194.161 |
+| 열어 둔 문 (인바운드 규칙) | 22 (SSH) · 3000 (내 앱) |
+| 내 서버 주소 | http://3.39.194.161:3000 |
+| 서버에서 돌고 있는 것 | W03_spec_kit/serve.js · 3000번 |
+| .pem 이름 · 둔 곳 | isc-key.pem · 내 노트북 Downloads (저장소 밖) |
 
 ---
 
