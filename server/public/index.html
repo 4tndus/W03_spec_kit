@@ -79,8 +79,6 @@ const app = document.getElementById('app');
 async function load() {
   try {
     state.places = await fetch('/api/places').then(r => r.json());
-    state.reviews = await fetch('/api/reviews').then(r => r.json());
-    state.users = await fetch('/api/users').then(r => r.json());
   } catch (e) {
     state.error = e.message;
   } finally {
