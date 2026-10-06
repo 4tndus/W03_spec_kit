@@ -122,7 +122,11 @@ app.get('/api/places/:id', (req, res) => {
   // 없는 id 로 들어올 수 있습니다. 404 를 돌려주지 않으면 화면이 조용히 깨집니다.
   if (!place) return res.status(404).json({ error: 'not found' });
 
-  const reviews = db.prepare('SELECT * FROM reviews WHERE placeId = ?').all(place.id);
+  const reviews = db.prepare(`
+    SELECT r.*, u.nickname FROM reviews r
+    LEFT JOIN users u ON u.id = r.userId
+    WHERE r.placeId = ?
+  `).all(place.id);
   res.json({ ...place, tags: JSON.parse(place.tags || '[]'), reviews });
 });
 
