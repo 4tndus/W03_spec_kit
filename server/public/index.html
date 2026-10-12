@@ -134,11 +134,12 @@ function showDetail(id) {
   const place = state.places.find(p => p.id === id);
   if (!place) return;
   selectedId = id;
+  document.querySelector('.controls').style.display = 'none';
   const photo = place.photo
     ? `<img src="${place.photo}" alt="${place.name}" style="width:100%;border-radius:12px;">`
     : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
   app.innerHTML = `
-    <button onclick="selectedId = null; render();">← 목록</button>
+    <button onclick="selectedId = null; document.querySelector('.controls').style.display = ''; render();">← 목록</button>
     ${photo}
     <h2>${place.name}</h2>
     <p>${place.category}</p>
