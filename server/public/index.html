@@ -75,6 +75,9 @@ let state = {
 
 const app = document.getElementById('app');
 
+// 지금 상세로 보고 있는 공간의 id (목록을 보는 중이면 null)
+let selectedId = null;
+
 /* ── 데이터 불러오기 ─────────────────────────────────────── */
 async function load() {
   try {
@@ -116,7 +119,7 @@ function stateOf(visible) {
 function cardHTML(place) {
   const { count, avg } = statsOf(place);
   return `
-    <li>
+    <li onclick="showDetail(${place.id})">
       <div class="noimg">이미지 준비 중</div>
       <div class="body">
         <p class="name">${place.name}</p>
@@ -124,6 +127,24 @@ function cardHTML(place) {
         <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
       </div>
     </li>`;
+}
+
+/* ── 상세 보기 ──────────────────────────────────────────── */
+function showDetail(id) {
+  const place = state.places.find(p => p.id === id);
+  if (!place) return;
+  selectedId = id;
+  const photo = place.photo
+    ? `<img src="${place.photo}" alt="${place.name}" style="width:100%;border-radius:12px;">`
+    : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
+  app.innerHTML = `
+    <button onclick="selectedId = null; render();">← 목록</button>
+    ${photo}
+    <h2>${place.name}</h2>
+    <p>${place.category}</p>
+    <p>${place.address}</p>
+    <p>${place.hours ?? '아직 등록된 시간이 없어요'}</p>
+    <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
 }
 
 /* ── 그리기 ─────────────────────────────────────────────── */
