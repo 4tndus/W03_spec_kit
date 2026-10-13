@@ -164,21 +164,36 @@ app.post('/api/summary', async (req, res) => {
   // 리뷰가 없으면 AI 를 부르지 않습니다 — 돈이 나가는 호출입니다.
   if (rows.length === 0) return res.json({ summary: null });
 
-  const prompt = '다음 리뷰들을 한 문장으로 요약해줘:\n' + rows.map((r) => r.content).join('\n');
+  const prompt = [
+    '너는 스터디룸 리뷰를 요약한다.',
+    '"학생이 방문하기에 부담스럽지 않은가" 에 답하는 한 문장으로.',
+    '40자 이내. 리뷰에 없는 말은 지어내지 말 것.',
+    '',
+    '리뷰:',
+    ...rows.map((r) => '- ' + r.content),
+  ].join('\n');
 
   try {
-    // TODO ② Gemini 호출
-    //   const KEY = process.env.GEMINI_API_KEY;
-    //   const r = await fetch('https://.../models/gemini:generateContent', {
-    //     method: 'POST',
-    //     headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-    //   });
-    //   const data = await r.json();
-    //   const summary = data.candidates[0].content.parts[0].text;
-    //   res.json({ summary });
+    const KEY = process.env.GEMINI_API_KEY;
+    const r = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+      {
+        method: 'POST',
+        headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: AbortSignal.timeout(20000),   // 20초 넘으면 포기
+      }
+    );
+    const data = await r.json();
 
-    res.json({ summary: null });   // ← 위를 완성하면 이 줄은 지웁니다
+    // Gemini 가 오류로 답하면 그 문장을 로그에 남기고 502
+    if (!r.ok) {
+      console.error('gemini error:', r.status, data.error && data.error.message);
+      return res.status(502).json({ error: 'summary failed' });
+    }
+
+    const summary = data.candidates[0].content.parts[0].text.trim();
+    res.json({ summary });
   } catch (e) {
     // AI 가 실패해도 화면 전체가 멈추면 안 됩니다.
     console.error('summary failed:', e.message);   // 키는 절대 찍지 마세요
