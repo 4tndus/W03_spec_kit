@@ -183,7 +183,7 @@ app.post('/api/summary', async (req, res) => {
         method: 'POST',
         headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        signal: AbortSignal.timeout(20000),   // 20초 넘으면 포기
+        signal: AbortSignal.timeout(45000),   // 45초 넘으면 포기 (모델이 느릴 때 20초로는 모자람)
       }
     );
     const data = await r.json();
