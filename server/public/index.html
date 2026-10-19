@@ -30,6 +30,25 @@
   .state { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px;
            padding: 48px 20px; text-align: center; color: #6b6b76; }
   .state strong { display: block; color: #1c1c22; font-size: 16px; margin-bottom: 6px; }
+
+  /* 상세 화면 */
+  .detail .photo { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; display: block; margin: 12px 0; }
+  .detail .noimg { height: 220px; border-radius: 12px; margin: 12px 0; }
+  .card { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 2px; font-size: 22px; }
+  .card h3 { margin: 0 0 10px; font-size: 15px; }
+  .card p { margin: 0; }
+  .category { color: #6b6b76; font-size: 14px; margin-bottom: 12px !important; }
+  .info { display: flex; gap: 10px; font-size: 14px; margin-bottom: 6px !important; }
+  .info .label { color: #6b6b76; width: 36px; flex-shrink: 0; }
+  .detail .tags { margin-top: 12px; }
+  .review { border-top: 1px solid #ececed; padding: 12px 0; }
+  .review:first-of-type { border-top: 0; padding-top: 0; }
+  .review:last-child { padding-bottom: 0; }
+  .review-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .rating { font-weight: 700; }
+  .review-date, .review-author { color: #6b6b76; font-size: 13px; }
+  .review-body { font-size: 14px; line-height: 1.5; margin-bottom: 6px !important; }
 </style>
 </head>
 <body>
@@ -137,18 +156,28 @@ function showDetail(id) {
   history.pushState({ detail: id }, ''); // 시스템 뒤로가기가 목록으로 오도록 히스토리 한 칸 추가
   document.querySelector('.controls').style.display = 'none';
   const photo = place.photo
-    ? `<img src="${place.photo}" alt="${place.name}" style="width:100%;border-radius:12px;">`
+    ? `<img class="photo" src="${place.photo}" alt="${place.name}">`
     : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
   app.innerHTML = `
-    <button onclick="history.back()">← 목록</button>
-    ${photo}
-    <h2>${place.name}</h2>
-    <p>${place.category}</p>
-    <p>${place.address}</p>
-    <p>${place.hours ?? '아직 등록된 시간이 없어요'}</p>
-    <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-    <div id="summary"><button onclick="requestSummary(${id})">요약 보기</button></div>
-    <div id="reviews"><p>리뷰 불러오는 중…</p></div>`;
+    <div class="detail">
+      <button onclick="history.back()">← 목록</button>
+      ${photo}
+      <div class="card">
+        <h2>${place.name}</h2>
+        <p class="category">${place.category}</p>
+        <p class="info"><span class="label">주소</span><span>${place.address}</span></p>
+        <p class="info"><span class="label">시간</span><span>${place.hours ?? '아직 등록된 시간이 없어요'}</span></p>
+        <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+      <div class="card">
+        <h3>AI 요약</h3>
+        <div id="summary"><button onclick="requestSummary(${id})">요약 보기</button></div>
+      </div>
+      <div class="card">
+        <h3 id="reviews-title">리뷰</h3>
+        <div id="reviews"><p>리뷰 불러오는 중…</p></div>
+      </div>
+    </div>`;
 
   // 리뷰는 서버에서만 받을 수 있어서, 위쪽 상세를 먼저 그린 뒤 따로 채움
   fetch(`/api/places/${id}`)
@@ -158,13 +187,19 @@ function showDetail(id) {
     })
     .then(detail => {
       if (selectedId !== id) return; // 그 사이 목록으로 돌아갔거나 다른 공간으로 갔으면 그리지 않음
+      if (detail.reviews.length > 0) {
+        document.getElementById('reviews-title').textContent = `리뷰 (${detail.reviews.length}개)`;
+      }
       document.getElementById('reviews').innerHTML = detail.reviews.length === 0
         ? `<p>아직 리뷰가 없어요</p>`
         : detail.reviews.map(r => `
           <div class="review">
-            <p>평점 ${r.rating}</p>
-            <p>${r.content}</p>
-            <p>${r.nickname ?? '탈퇴한 사용자'} · ${r.createdAt}</p>
+            <div class="review-head">
+              <span class="rating">★ ${r.rating}</span>
+              <span class="review-date">${r.createdAt}</span>
+            </div>
+            <p class="review-body">${r.content}</p>
+            <p class="review-author">${r.nickname ?? '탈퇴한 사용자'}</p>
           </div>`).join('');
     })
     .catch(() => {
