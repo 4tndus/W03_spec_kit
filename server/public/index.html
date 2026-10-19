@@ -134,12 +134,13 @@ function showDetail(id) {
   const place = state.places.find(p => p.id === id);
   if (!place) return;
   selectedId = id;
+  history.pushState({ detail: id }, ''); // 시스템 뒤로가기가 목록으로 오도록 히스토리 한 칸 추가
   document.querySelector('.controls').style.display = 'none';
   const photo = place.photo
     ? `<img src="${place.photo}" alt="${place.name}" style="width:100%;border-radius:12px;">`
     : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
   app.innerHTML = `
-    <button onclick="selectedId = null; document.querySelector('.controls').style.display = ''; render();">← 목록</button>
+    <button onclick="history.back()">← 목록</button>
     ${photo}
     <h2>${place.name}</h2>
     <p>${place.category}</p>
@@ -201,6 +202,13 @@ function requestSummary(id) {
     });
 }
 
+/* ── 목록으로 돌아가기 ──────────────────────────────────── */
+function showList() {
+  selectedId = null;
+  document.querySelector('.controls').style.display = '';
+  render();
+}
+
 /* ── 그리기 ─────────────────────────────────────────────── */
 function render() {
   const visible = getVisible();
@@ -239,6 +247,9 @@ document.getElementById('quiet').addEventListener('change', e => {
 document.getElementById('sort').addEventListener('change', e => {
   state.sortBy = e.target.value; render();
 });
+
+// 시스템 뒤로가기 · 「← 목록」 버튼(history.back) 모두 여기로 들어옴
+window.addEventListener('popstate', showList);
 
 load();
 </script>
