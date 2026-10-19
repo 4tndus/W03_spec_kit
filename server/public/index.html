@@ -227,7 +227,8 @@ function requestSummary(id) {
     .then(data => {
       if (selectedId !== id) return; // 그 사이 목록으로 돌아갔으면 그리지 않음
       const p = document.createElement('p');
-      p.textContent = data.summary ?? '아직 리뷰가 없어요';
+      // 모델이 끝에 "(33자)" 같은 글자 수를 붙여 오면 지움
+      p.textContent = data.summary?.replace(/\s*[\(\[（]\s*\d+\s*자\s*[\)\]）]\s*$/, '') ?? '아직 리뷰가 없어요';
       box.replaceChildren(p);
     })
     .catch(() => {
