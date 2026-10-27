@@ -129,7 +129,10 @@ function getVisible() {
    TODO(W9): 'loading' | 'error' | 'empty' | 'list' 중 하나를 반환.
              순서가 곧 우선순위입니다.                          */
 function stateOf(visible) {
-  return 'list';
+ if (state.loading) return 'loading';
+ if (state.error) return 'error';
+ if (visible.length === 0) return 'empty';
+ return 'list';
 }
 
 /* ── 카드 한 장 ─────────────────────────────────────────
@@ -264,7 +267,7 @@ function render() {
   }
   if (view === 'empty') {
     // TODO(W10): 검색·필터 때문에 비었는지, 원래 없는지 구분해서 다른 문구를 보여주세요.
-    app.innerHTML = `<div class="state"><strong>아직 등록된 공간이 없어요</strong></div>`;
+    app.innerHTML = `<div class="state"><strong>아직 등록된 공간이 없어요</strong><br>곧 채워져요. 잠시 후 다시 들러주세요.</div>`;
     return;
   }
 
