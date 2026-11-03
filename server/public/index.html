@@ -64,7 +64,7 @@
       <option value="name">이름순</option>
     </select>
     <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
-      <input type="checkbox" id="quiet"> 조용함만
+      <input type="checkbox" id="quiet"> 혼밥만
     </label>
   </div>
 
@@ -122,7 +122,10 @@ function statsOf(place) {
    TODO(W10): 검색 · 필터 · 정렬을 여기서 처리하세요.
               원본 state.places 는 절대 건드리지 마세요.        */
 function getVisible() {
-  return state.places;
+const kw = state.keyword.trim();
+return state.places
+.filter(p => p.name.includes(kw)) // 검색
+.filter(p => !state.onlyQuiet || p.tags.includes('혼밥')); // 필터
 }
 
 /* ── 화면 상태 판별 ─────────────────────────────────────
@@ -266,8 +269,10 @@ function render() {
     return;
   }
   if (view === 'empty') {
-    // TODO(W10): 검색·필터 때문에 비었는지, 원래 없는지 구분해서 다른 문구를 보여주세요.
-    app.innerHTML = `<div class="state"><strong>아직 등록된 공간이 없어요</strong><br>곧 채워져요. 잠시 후 다시 들러주세요.</div>`;
+    const searching = state.keyword.trim() !== '' || state.onlyQuiet;
+    app.innerHTML = searching
+      ? `<div class="state"><strong>찾는 공간이 없어요</strong><br>검색어를 지우거나 체크를 꺼 보세요.</div>`
+      : `<div class="state"><strong>아직 등록된 공간이 없어요</strong><br>곧 채워져요. 잠시 후 다시 들러주세요.</div>`;
     return;
   }
 
