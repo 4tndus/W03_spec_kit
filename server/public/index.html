@@ -123,9 +123,18 @@ function statsOf(place) {
               원본 state.places 는 절대 건드리지 마세요.        */
 function getVisible() {
 const kw = state.keyword.trim();
-return state.places
+const list = state.places
 .filter(p => p.name.includes(kw)) // 검색
 .filter(p => !state.onlyQuiet || p.tags.includes('혼밥')); // 필터
+// 정렬 — filter 가 만든 새 배열을 정렬하므로 state.places(원본)는 그대로
+if (state.sortBy === 'rating') {
+  list.sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1)); // avg 가 null 이면 맨 뒤
+} else if (state.sortBy === 'count') {
+  list.sort((a, b) => b.count - a.count);
+} else if (state.sortBy === 'name') {
+  list.sort((a, b) => a.name.localeCompare(b.name));
+}
+return list;
 }
 
 /* ── 화면 상태 판별 ─────────────────────────────────────
