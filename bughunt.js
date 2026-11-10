@@ -74,7 +74,8 @@ function stateOf(visible) {
 /* ── 카드 한 장 ─────────────────────────────────────────── */
 function cardHTML(place) {
   const { count, avg } = statsOf(place);
-  return `  · ${place.name}  [${place.tags.join(' ')}]  ★ ${avg} · 리뷰 ${count}개`;
+  const rating = count === 0 ? '아직 리뷰가 없어요' : `★ ${avg} · 리뷰 ${count}개`;
+  return `  · ${place.name}  [${place.tags.join(' ')}]  ${rating}`;
 }
 
 /* ── 그리기 ─────────────────────────────────────────────── */
