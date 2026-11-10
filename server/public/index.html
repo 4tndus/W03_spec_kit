@@ -154,7 +154,9 @@ function cardHTML(place) {
   const { count, avg } = statsOf(place);
   return `
     <li onclick="showDetail(${place.id})">
-      <div class="noimg">이미지 준비 중</div>
+      ${place.photo
+        ? `<img class="thumb" src="${place.photo}" alt="${place.name}">`
+        : `<div class="noimg">이미지 준비 중</div>`}
       <div class="body">
         <p class="name">${place.name}</p>
         <p class="meta">${avg === null ? '아직 리뷰가 없어요' : `평점 ${avg.toFixed(1)} · 리뷰 ${count}개`}</p>
