@@ -67,7 +67,7 @@ function getVisible() {
 function stateOf(visible) {
   if (state.loading)              return 'loading';
   if (state.error)                return 'error';
-  if (state.places.length === 0)  return 'empty';
+  if (visible.length === 0)       return 'empty';
   return 'list';
 }
 
