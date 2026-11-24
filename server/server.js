@@ -16,6 +16,9 @@ const path = require('path');
 const app = express();
 const PORT = 3000;
 
+// nginx(리버스 프록시) 뒤에 있으므로 X-Forwarded-* 헤더를 믿음 → https 접속을 알아봄
+app.set('trust proxy', 1);
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));   // 화면 파일들
 
@@ -70,7 +73,7 @@ db.exec(`
 // GET /api/me  →  지금 로그인한 사람이 누구인가
 app.get('/api/me', (req, res) => {
   if (!req.session.userId) return res.json({ user: null });
-  const user = db.prepare('SELECT id, nickname FROM users WHERE id = ?').get(req.session.userId);
+  const user = db.prepare('SELECT id, nickname, profileImage FROM users WHERE id = ?').get(req.session.userId);
   res.json({ user });
 });
 
@@ -86,6 +89,112 @@ app.post('/api/login', (req, res) => {
 // POST /api/logout
 app.post('/api/logout', (req, res) => {
   req.session.destroy(() => res.json({ ok: true }));
+});
+
+// ── 카카오 로그인 ──────────────────────────────────────────
+// users 에 kakaoId 칸이 없으면 추가합니다 (기존 칸 · 시드 값은 그대로)
+const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userCols.includes('kakaoId')) {
+  db.exec('ALTER TABLE users ADD COLUMN kakaoId TEXT');
+}
+// 카카오 프로필 사진 주소 (동의하지 않았으면 NULL)
+if (!userCols.includes('profileImage')) {
+  db.exec('ALTER TABLE users ADD COLUMN profileImage TEXT');
+}
+
+// GET /auth/kakao  →  카카오 로그인 화면으로 보냄
+app.get('/auth/kakao', (req, res) => {
+  const key = process.env.KAKAO_REST_API_KEY;
+  const redirectUri = process.env.KAKAO_REDIRECT_URI;
+  if (!key || !redirectUri) return res.status(500).send('카카오 설정(.env)이 비어 있습니다');
+
+  // CSRF 방지용 state — 콜백에서 같은 값인지 확인합니다
+  const state = require('crypto').randomBytes(16).toString('hex');
+  req.session.kakaoState = state;
+
+  const url = new URL('https://kauth.kakao.com/oauth/authorize');
+  url.searchParams.set('client_id', key);
+  url.searchParams.set('redirect_uri', redirectUri);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('state', state);
+  // 로그아웃 뒤 카카오 세션이 남아 자동으로 같은 계정이 로그인되지 않도록, 매번 다시 로그인 화면을 띄움
+  url.searchParams.set('prompt', 'login');
+  res.redirect(url.toString());
+});
+
+// GET /auth/kakao/callback  →  code 를 토큰으로 바꾸고, 사용자 정보로 로그인
+app.get('/auth/kakao/callback', async (req, res) => {
+  const { code, state, error } = req.query;
+
+  // 사용자가 동의를 취소한 경우
+  if (error) return res.redirect('/');
+
+  const savedState = req.session.kakaoState;
+  delete req.session.kakaoState;
+  if (!code || !state || state !== savedState) {
+    return res.status(400).send('잘못된 로그인 요청입니다');
+  }
+
+  try {
+    // ① code → access token
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: process.env.KAKAO_REST_API_KEY,
+      redirect_uri: process.env.KAKAO_REDIRECT_URI,
+      code,
+    });
+    if (process.env.KAKAO_CLIENT_SECRET) body.set('client_secret', process.env.KAKAO_CLIENT_SECRET);
+
+    const tokenRes = await fetch('https://kauth.kakao.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
+      body,
+      signal: AbortSignal.timeout(10000),
+    });
+    const token = await tokenRes.json();
+    if (!tokenRes.ok) {
+      console.error('kakao token error:', tokenRes.status, token.error_code);   // 토큰 값은 찍지 않음
+      return res.status(502).send('카카오 로그인에 실패했습니다');
+    }
+
+    // ② access token → 사용자 정보
+    const meRes = await fetch('https://kapi.kakao.com/v2/user/me', {
+      headers: { Authorization: `Bearer ${token.access_token}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    const me = await meRes.json();
+    if (!meRes.ok) {
+      console.error('kakao user error:', meRes.status);
+      return res.status(502).send('카카오 사용자 정보를 가져오지 못했습니다');
+    }
+
+    const kakaoId = String(me.id);
+    const account = me.kakao_account || {};
+    // 닉네임 · 이메일은 동의하지 않으면 안 옵니다 → null 로 저장
+    const nickname = account.profile && account.profile.nickname !== undefined ? account.profile.nickname : null;
+    const email = account.email !== undefined ? account.email : null;
+    const profileImage = account.profile && account.profile.thumbnail_image_url !== undefined
+      ? account.profile.thumbnail_image_url
+      : null;
+
+    // ③ 처음 온 사람이면 users 에 추가, 아니면 기존 사용자로 로그인
+    let user = db.prepare('SELECT id FROM users WHERE kakaoId = ?').get(kakaoId);
+    if (!user) {
+      const info = db.prepare(
+        'INSERT INTO users (nickname, email, joinedAt, kakaoId, profileImage) VALUES (?, ?, ?, ?, ?)'
+      ).run(nickname, email, new Date().toISOString().slice(0, 10), kakaoId, profileImage);
+      user = { id: info.lastInsertRowid };
+    } else {
+      // 카카오에서 사진을 바꿨을 수 있으니 로그인할 때마다 최신 값으로
+      db.prepare('UPDATE users SET profileImage = ? WHERE id = ?').run(profileImage, user.id);
+    }
+
+    req.session.userId = user.id;
+    res.redirect('/');
+  } catch (e) {
+    console.error('kakao login failed:', e.message);
+    res.status(502).send('카카오 로그인에 실패했습니다');
+  }
 });
 
 // 로그인해야 지나갈 수 있는 문
