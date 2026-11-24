@@ -1,59 +1,27 @@
-// 로컬 정적 서버 — index.html 을 브라우저에서 열기 위한 것
-//   node serve.js          → http://localhost:8000
-//   node serve.js 8001     → 포트 바꾸기
+// 루트에서 쓰는 실행 스크립트 — Express 서버(server/)를 대신 켜 줍니다
+//   node serve.js          → http://localhost:3000
 //
-// 왜 필요한가: index.html 을 더블클릭해 열면 브라우저가 로컬 파일의 fetch 를 막습니다.
-// 이 서버는 이 폴더의 파일을 그대로 내보내기만 합니다. W6 의 Express 서버(server/)와는 다릅니다.
-// Node 내장 모듈만 씁니다. npm install 이 필요 없습니다.
-const http = require('http');
+// 화면(server/public/index.html)은 /api/* 를 부르므로 정적 서버만으로는 동작하지 않습니다.
+// 이 스크립트가 하는 일: (1) node_modules 가 없으면 npm install
+//                        (2) app.db 가 없으면 node seed.js
+//                        (3) node server.js 실행
+const { spawnSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const port = Number(process.argv[2]) || 8000;
-const root = __dirname;
+const dir = path.join(__dirname, 'server');
+const run = (cmd, args) => spawnSync(cmd, args, { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
 
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js':   'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.css':  'text/css; charset=utf-8',
-  '.png':  'image/png',
-  '.jpg':  'image/jpeg',
-  '.svg':  'image/svg+xml',
-  '.ico':  'image/x-icon',
-};
+if (!fs.existsSync(path.join(dir, 'node_modules', 'express'))) {
+  console.log('[serve] 처음 실행: npm install …');
+  if (run('npm', ['install']).status !== 0) process.exit(1);
+}
+if (!fs.existsSync(path.join(dir, 'app.db'))) {
+  console.log('[serve] DB 가 없어 시드를 넣습니다 …');
+  if (run(process.execPath, ['seed.js']).status !== 0) process.exit(1);
+}
 
-const server = http.createServer((req, res) => {
-  let urlPath = decodeURIComponent(req.url.split('?')[0]);
-  if (urlPath.endsWith('/')) urlPath += 'index.html';
-
-  // 이 폴더 바깥의 파일은 절대 내보내지 않습니다
-  const filePath = path.normalize(path.join(root, urlPath));
-  if (!filePath.startsWith(root)) { res.writeHead(403); return res.end('Forbidden'); }
-
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end(`404 — ${urlPath} 파일이 없습니다`);
-    }
-    res.writeHead(200, {
-      'Content-Type': TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store',   // 고친 파일이 바로 보이게
-    });
-    res.end(data);
-  });
-});
-
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') {
-    console.error(`포트 ${port} 가 이미 쓰이고 있습니다. 다른 번호로:  node serve.js ${port + 1}`);
-  } else {
-    console.error(e.message);
-  }
-  process.exit(1);
-});
-
-server.listen(port, () => {
-  console.log(`http://localhost:${port}  ← 브라우저에서 여세요`);
-  console.log(`(${root} 의 파일을 내보내는 중 · 끄려면 Ctrl + C)`);
-});
+console.log('[serve] http://localhost:3000  ← 브라우저에서 여세요 (끄려면 Ctrl + C)');
+const child = spawn(process.execPath, ['server.js'], { cwd: dir, stdio: 'inherit' });
+child.on('exit', (code) => process.exit(code ?? 0));
+process.on('SIGINT', () => child.kill('SIGINT'));
