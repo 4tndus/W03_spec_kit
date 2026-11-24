@@ -235,6 +235,7 @@ app.get('/api/places/:id', (req, res) => {
     SELECT r.*, u.nickname FROM reviews r
     LEFT JOIN users u ON u.id = r.userId
     WHERE r.placeId = ?
+    ORDER BY r.id DESC
   `).all(place.id);
   res.json({ ...place, tags: JSON.parse(place.tags || '[]'), reviews });
 });
@@ -242,17 +243,20 @@ app.get('/api/places/:id', (req, res) => {
 // ── 리뷰 작성 API ──────────────────────────────────────────
 // POST /api/reviews
 app.post('/api/reviews', requireLogin, (req, res) => {
-  const { placeId, rating, content } = req.body;
+  const { placeId, content } = req.body;
+  const rating = Number(req.body.rating);   // "4" 로 와도 4 로
 
   // ⚠ userId 는 req.body 에서 받지 않습니다. 세션에서 꺼냅니다.
   //   브라우저가 보낸 값을 그대로 믿으면 남의 이름으로 리뷰를 쓸 수 있습니다.
   const userId = req.session.userId;
 
-  // TODO ① 유효성 검사
-  //   - rating 이 1~5 사이 정수인가
-  //   - content 가 비어 있지 않은가
-  //   - placeId 가 실제로 존재하는 공간인가
-  //   통과 못 하면  res.status(400).json({ error: '...' })
+  // 유효성 검사 — 통과 못 하면 400
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+    return res.status(400).json({ error: '평점은 1~5 중에 골라 주세요' });
+  if (typeof content !== 'string' || !content.trim())
+    return res.status(400).json({ error: '내용을 써 주세요' });
+  if (!db.prepare('SELECT id FROM places WHERE id = ?').get(placeId))
+    return res.status(400).json({ error: '없는 공간이에요' });
 
   const stmt = db.prepare(`
     INSERT INTO reviews (placeId, userId, rating, content, tags, createdAt)

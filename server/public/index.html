@@ -194,13 +194,95 @@ function showDetail(id) {
         <div id="summary"><button onclick="requestSummary(${id})">요약 보기</button></div>
       </div>
       <div class="card">
+        <h3>리뷰 쓰기</h3>
+        <div id="review-form"><p>확인 중…</p></div>
+      </div>
+      <div class="card">
         <h3 id="reviews-title">리뷰</h3>
         <div id="reviews"><p>리뷰 불러오는 중…</p></div>
       </div>
     </div>`;
 
+  renderReviewForm(id);
+  loadReviews(id);
+}
+
+/* ── 리뷰 쓰기 폼 ─────────────────────────────────────────
+   로그인 여부는 /api/me 로 확인. userId 는 보내지 않음(서버가 세션에서 꺼냄) */
+async function renderReviewForm(id) {
+  const box = document.getElementById('review-form');
+  let user = null;
+  try {
+    ({ user } = await fetch('/api/me').then(r => r.json()));
+  } catch (e) {
+    if (selectedId === id) box.innerHTML = `<p>로그인 상태를 확인하지 못했어요</p>`;
+    return;
+  }
+  if (selectedId !== id) return;
+  if (user === null) {
+    box.innerHTML = `<p>로그인하면 리뷰를 남길 수 있어요</p>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <select id="rv-rating" aria-label="평점">
+        <option value="5">★ 5</option><option value="4">★ 4</option>
+        <option value="3">★ 3</option><option value="2">★ 2</option>
+        <option value="1">★ 1</option>
+      </select>
+      <textarea id="rv-content" rows="3" placeholder="내용을 써 주세요"
+        style="font:inherit;padding:8px 12px;border:1px solid #d5d5dd;border-radius:8px"></textarea>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button id="rv-submit">남기기</button>
+        <span id="rv-msg" style="font-size:13px;color:#c0392b"></span>
+      </div>
+    </div>`;
+  document.getElementById('rv-submit').addEventListener('click', () => submitReview(id));
+}
+
+/* ── 리뷰 남기기 ────────────────────────────────────────── */
+async function submitReview(id) {
+  const btn = document.getElementById('rv-submit');
+  const msg = document.getElementById('rv-msg');
+  const rating = Number(document.getElementById('rv-rating').value);
+  const content = document.getElementById('rv-content').value;
+
+  // 빈칸뿐이면 보내지 않음
+  if (!content.trim()) {
+    msg.textContent = '내용을 써 주세요';
+    return;
+  }
+  msg.textContent = '';
+  btn.disabled = true;   // 보내는 동안 잠금
+
+  try {
+    const res = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ placeId: id, rating, content }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      // 401 · 400 은 서버 문구를 그대로 보여 줌
+      if (selectedId === id) msg.textContent = data.error ?? '리뷰를 남기지 못했어요';
+      return;
+    }
+    if (selectedId !== id) return;
+    document.getElementById('rv-content').value = '';
+    await loadReviews(id);   // 상세 목록 다시 (내 리뷰가 맨 위)
+    // 목록 화면의 평점 · 리뷰 수도 새로 — render() 는 호출하지 않음(상세 화면 유지)
+    state.places = await fetch('/api/places').then(r => r.json());
+  } catch (e) {
+    if (selectedId === id) msg.textContent = '리뷰를 남기지 못했어요';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── 리뷰 목록 불러오기 ─────────────────────────────────── */
+function loadReviews(id) {
   // 리뷰는 서버에서만 받을 수 있어서, 위쪽 상세를 먼저 그린 뒤 따로 채움
-  fetch(`/api/places/${id}`)
+  return fetch(`/api/places/${id}`)
     .then(r => {
       if (!r.ok) throw new Error(r.status);
       return r.json();
