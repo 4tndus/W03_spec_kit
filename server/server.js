@@ -99,6 +99,15 @@ app.post('/api/logout', (req, res) => {
   req.session.destroy(() => res.json({ ok: true }));
 });
 
+// ── 로그인 실패 안내 (카카오 · 구글 공통) ──────────────────
+// 실패하면 글자만 있는 페이지 대신 홈으로 돌려보냄. 화면(index.html)이 두 값을 보고 안내 문구를 고름.
+//   provider: 'kakao' | 'google'
+//   code: cancelled(취소 · 로그인할 수 없는 계정) · state(요청 만료 · 재사용 · 쿠키 차단)
+//         failed(로그인 서비스와 통신 실패)       · config(서버 설정(.env) 없음)
+function loginFail(res, provider, code) {
+  res.redirect('/?login_error=' + code + '&login_provider=' + provider);
+}
+
 // ── 카카오 로그인 ──────────────────────────────────────────
 // users 에 kakaoId 칸이 없으면 추가합니다 (기존 칸 · 시드 값은 그대로)
 const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
@@ -114,7 +123,7 @@ if (!userCols.includes('profileImage')) {
 app.get('/auth/kakao', (req, res) => {
   const key = process.env.KAKAO_REST_API_KEY;
   const redirectUri = process.env.KAKAO_REDIRECT_URI;
-  if (!key || !redirectUri) return res.status(500).send('카카오 설정(.env)이 비어 있습니다');
+  if (!key || !redirectUri) return loginFail(res, 'kakao', 'config');
 
   // CSRF 방지용 state — 콜백에서 같은 값인지 확인합니다
   const state = require('crypto').randomBytes(16).toString('hex');
@@ -134,14 +143,15 @@ app.get('/auth/kakao', (req, res) => {
 app.get('/auth/kakao/callback', async (req, res) => {
   const { code, state, error } = req.query;
 
-  // 사용자가 동의를 취소한 경우
-  if (error) return res.redirect('/');
+  // 사용자가 동의를 취소했으면(access_denied) 취소 안내, 그 밖의 오류는 실패 안내
+  if (error) {
+    if (error !== 'access_denied') console.error('kakao authorize error:', String(error).slice(0, 60));
+    return loginFail(res, 'kakao', error === 'access_denied' ? 'cancelled' : 'failed');
+  }
 
   const savedState = req.session.kakaoState;
   delete req.session.kakaoState;
-  if (!code || !state || state !== savedState) {
-    return res.status(400).send('잘못된 로그인 요청입니다');
-  }
+  if (!code || !state || state !== savedState) return loginFail(res, 'kakao', 'state');
 
   try {
     // ① code → access token
@@ -161,8 +171,8 @@ app.get('/auth/kakao/callback', async (req, res) => {
     });
     const token = await tokenRes.json();
     if (!tokenRes.ok) {
-      console.error('kakao token error:', tokenRes.status, token.error_code);   // 토큰 값은 찍지 않음
-      return res.status(502).send('카카오 로그인에 실패했습니다');
+      console.error('kakao token error:', tokenRes.status, token.error_code, token.error_description);   // 토큰 값은 찍지 않음
+      return loginFail(res, 'kakao', 'failed');
     }
 
     // ② access token → 사용자 정보
@@ -172,8 +182,9 @@ app.get('/auth/kakao/callback', async (req, res) => {
     });
     const me = await meRes.json();
     if (!meRes.ok) {
-      console.error('kakao user error:', meRes.status);
-      return res.status(502).send('카카오 사용자 정보를 가져오지 못했습니다');
+      // 카카오가 알려 주는 이유(code · msg)를 남김 — 예) -401 은 허용 IP · 토큰 문제. 토큰 값은 찍지 않음
+      console.error('kakao user error:', meRes.status, me.code, me.msg);
+      return loginFail(res, 'kakao', 'failed');
     }
 
     const kakaoId = String(me.id);
@@ -201,7 +212,106 @@ app.get('/auth/kakao/callback', async (req, res) => {
     res.redirect('/');
   } catch (e) {
     console.error('kakao login failed:', e.message);
-    res.status(502).send('카카오 로그인에 실패했습니다');
+    loginFail(res, 'kakao', 'failed');
+  }
+});
+
+// ── 구글 로그인 ────────────────────────────────────────────
+// users 에 googleId 칸이 없으면 추가합니다 (기존 칸 · 시드 값은 그대로)
+if (!userCols.includes('googleId')) {
+  db.exec('ALTER TABLE users ADD COLUMN googleId TEXT');
+}
+
+// GET /auth/google  →  구글 로그인 화면으로 보냄
+app.get('/auth/google', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET || !redirectUri) return loginFail(res, 'google', 'config');
+
+  // CSRF 방지용 state — 콜백에서 같은 값인지 확인합니다
+  const state = require('crypto').randomBytes(16).toString('hex');
+  req.session.googleState = state;
+
+  const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  url.searchParams.set('client_id', clientId);
+  url.searchParams.set('redirect_uri', redirectUri);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('scope', 'openid email profile');
+  url.searchParams.set('state', state);
+  // 로그아웃 뒤 같은 계정으로 자동 로그인되지 않도록, 매번 계정 선택 창을 띄움
+  url.searchParams.set('prompt', 'select_account');
+  res.redirect(url.toString());
+});
+
+// GET /auth/google/callback  →  code 를 토큰으로 바꾸고, 사용자 정보로 로그인
+app.get('/auth/google/callback', async (req, res) => {
+  const { code, state, error } = req.query;
+
+  const savedState = req.session.googleState;
+  delete req.session.googleState;
+
+  // 로그인 창에서 취소했거나(access_denied) 구글이 이 계정의 로그인을 막았으면 취소 안내, 그 밖의 오류는 실패 안내
+  if (error) {
+    if (error !== 'access_denied') console.error('google authorize error:', String(error).slice(0, 60));
+    return loginFail(res, 'google', error === 'access_denied' ? 'cancelled' : 'failed');
+  }
+  if (!code || !state || state !== savedState) return loginFail(res, 'google', 'state');
+
+  try {
+    // ① code → access token
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: process.env.GOOGLE_REDIRECT_URI,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const token = await tokenRes.json();
+    if (!tokenRes.ok || !token.access_token) {
+      // 구글이 알려 주는 이유(error · error_description)만 남김 — 토큰 · 키는 찍지 않음
+      console.error('google token error:', tokenRes.status, token.error, token.error_description);
+      return loginFail(res, 'google', 'failed');
+    }
+
+    // ② access token → 사용자 정보
+    const meRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${token.access_token}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    const me = await meRes.json();
+    if (!meRes.ok || !me.sub) {
+      console.error('google user error:', meRes.status, me.error, me.error_description);
+      return loginFail(res, 'google', 'failed');
+    }
+
+    const googleId = String(me.sub);
+    // 이름 · 이메일 · 사진은 없을 수 있음 → null 로 저장
+    const nickname = typeof me.name === 'string' && me.name.trim() !== '' ? me.name.trim() : null;
+    const email = typeof me.email === 'string' ? me.email : null;
+    const profileImage = typeof me.picture === 'string' ? me.picture : null;
+
+    // ③ 처음 온 사람이면 users 에 추가, 아니면 기존 사용자로 로그인 (카카오 계정과는 별개 계정)
+    let user = db.prepare('SELECT id FROM users WHERE googleId = ?').get(googleId);
+    if (!user) {
+      const info = db.prepare(
+        'INSERT INTO users (nickname, email, joinedAt, googleId, profileImage) VALUES (?, ?, ?, ?, ?)'
+      ).run(nickname, email, new Date().toISOString().slice(0, 10), googleId, profileImage);
+      user = { id: info.lastInsertRowid };
+    } else {
+      // 구글에서 사진을 바꿨을 수 있으니 로그인할 때마다 최신 값으로
+      db.prepare('UPDATE users SET profileImage = ? WHERE id = ?').run(profileImage, user.id);
+    }
+
+    req.session.userId = user.id;
+    res.redirect('/');
+  } catch (e) {
+    console.error('google login failed:', e.message);
+    loginFail(res, 'google', 'failed');
   }
 });
 
