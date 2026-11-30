@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="'SUIT Variable', 'SUIT', 'Malgun Gothic', sans-serif" role="img" aria-label="캠퍼스 공간 리뷰의 구조. 브라우저의 요청이 AWS EC2의 nginx, Express 서버, SQLite를 지나가고, 로그인은 카카오와 구글, 리뷰 요약은 Gemini AI와 주고받는다.">
+  <title>캠퍼스 공간 리뷰 · 서비스 구조</title>
+  <desc>① 목록과 상세 보기, ② 카카오·구글 로그인, ③ 리뷰 쓰기 세 가지 흐름이 브라우저, EC2 서버, 외부 서비스 사이에서 어떻게 오가는지 보여 주는 그림.</desc>
+  <defs>
+    <marker id="mV" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" fill="#582F82"/></marker>
+    <marker id="mA" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" fill="#B45309"/></marker>
+    <marker id="mT" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" fill="#0F766E"/></marker>
+    <marker id="mG" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" fill="#57585C"/></marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#FAFAFA"/>
+
+  <!-- 제목 -->
+  <text x="48" y="54" font-size="30" font-weight="700" fill="#0E0E0E">캠퍼스 공간 리뷰 · 서비스 구조</text>
+  <text x="48" y="84" font-size="18" fill="#6F7176">브라우저의 요청은 EC2 안에서 nginx → Express → SQLite 순으로 지나가고, 로그인은 카카오 · 구글, 요약은 Gemini와 오갑니다.</text>
+
+  <!-- ② 로그인: 브라우저가 소셜 로그인 창으로 이동 -->
+  <polyline points="183,170 183,122 1425,122 1425,138" fill="none" stroke="#B45309" stroke-width="3" stroke-dasharray="10 7" marker-end="url(#mA)"/>
+  <text x="804" y="114" font-size="17" font-weight="600" fill="#B45309" text-anchor="middle">② 로그인 버튼을 누르면 카카오 · 구글 로그인 창으로 이동</text>
+
+  <!-- 브라우저 -->
+  <rect x="48" y="170" width="270" height="215" rx="20" fill="#FFFFFF" stroke="#29292C" stroke-width="2"/>
+  <text x="72" y="214" font-size="24" font-weight="700" fill="#0E0E0E">내 브라우저</text>
+  <text x="72" y="244" font-size="17" fill="#6F7176">휴대폰 · 노트북</text>
+  <line x1="72" y1="262" x2="294" y2="262" stroke="#ECECEE" stroke-width="2"/>
+  <text x="72" y="296" font-size="17" fill="#29292C">index.html 실행</text>
+  <text x="72" y="324" font-size="17" fill="#29292C">화면 그리기 · 요청 보내기</text>
+  <text x="72" y="352" font-size="17" fill="#29292C">로그인 상태 = 세션 쿠키</text>
+
+  <!-- AWS EC2 -->
+  <rect x="470" y="140" width="660" height="530" rx="24" fill="#FFFFFF" stroke="#582F82" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="494" y="170" font-size="18" font-weight="700" fill="#582F82">AWS EC2 · 서울 · t3.micro</text>
+  <text x="1106" y="170" font-size="16" fill="#6F7176" text-anchor="end">ksy.gsdisc.com</text>
+
+  <rect x="510" y="196" width="580" height="96" rx="14" fill="#F6F6F9" stroke="#AAACB2" stroke-width="2"/>
+  <text x="534" y="234" font-size="24" font-weight="700" fill="#0E0E0E">nginx</text>
+  <text x="534" y="264" font-size="17" fill="#434448">HTTPS(443)로 받아서 Express(3000번)로 전달</text>
+
+  <!-- 브라우저 ↔ nginx : 세 가지 요청 (EC2 상자와 nginx 상자보다 나중에 그려야 화살표가 가려지지 않음) -->
+  <line x1="326" y1="224" x2="502" y2="224" stroke="#582F82" stroke-width="3" marker-start="url(#mV)" marker-end="url(#mV)"/>
+  <text x="398" y="215" font-size="15" font-weight="600" fill="#582F82" text-anchor="middle">① 화면 · 데이터</text>
+  <line x1="326" y1="256" x2="502" y2="256" stroke="#B45309" stroke-width="3" marker-end="url(#mA)"/>
+  <text x="398" y="247" font-size="15" font-weight="600" fill="#B45309" text-anchor="middle">② code 전달</text>
+  <line x1="326" y1="288" x2="502" y2="288" stroke="#0F766E" stroke-width="3" marker-end="url(#mT)"/>
+  <text x="398" y="279" font-size="15" font-weight="600" fill="#0F766E" text-anchor="middle">③ 리뷰 쓰기</text>
+  <text x="398" y="318" font-size="14" fill="#6F7176" text-anchor="middle">모두 HTTPS</text>
+
+  <line x1="800" y1="296" x2="800" y2="336" stroke="#57585C" stroke-width="3" marker-end="url(#mG)"/>
+  <text x="816" y="322" font-size="15" fill="#57585C">전달</text>
+
+  <rect x="510" y="340" width="580" height="150" rx="14" fill="#F6F6F9" stroke="#582F82" stroke-width="2.5"/>
+  <text x="534" y="378" font-size="24" font-weight="700" fill="#0E0E0E">Express 서버 · server.js (pm2)</text>
+  <text x="534" y="410" font-size="17" fill="#434448">/api/places · /api/reviews</text>
+  <text x="534" y="436" font-size="17" fill="#434448">/auth/kakao · /auth/google</text>
+  <text x="534" y="462" font-size="17" fill="#434448">세션으로 '누가 로그인했나'를 기억</text>
+
+  <line x1="800" y1="494" x2="800" y2="536" stroke="#57585C" stroke-width="3" marker-start="url(#mG)" marker-end="url(#mG)"/>
+  <text x="816" y="521" font-size="15" fill="#57585C">저장 · 조회</text>
+
+  <rect x="510" y="540" width="580" height="104" rx="14" fill="#F6F6F9" stroke="#AAACB2" stroke-width="2"/>
+  <text x="534" y="578" font-size="24" font-weight="700" fill="#0E0E0E">SQLite · app.db</text>
+  <text x="534" y="610" font-size="17" fill="#434448">users · places · reviews · place_summaries</text>
+
+  <!-- 소셜 로그인 -->
+  <rect x="1270" y="140" width="310" height="290" rx="24" fill="#FFFFFF" stroke="#B45309" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="1294" y="170" font-size="18" font-weight="700" fill="#B45309">소셜 로그인 (OAuth)</text>
+  <rect x="1290" y="190" width="270" height="100" rx="14" fill="#FFFDE7" stroke="#E6CF00" stroke-width="3"/>
+  <text x="1314" y="232" font-size="22" font-weight="700" fill="#0E0E0E">카카오 로그인</text>
+  <text x="1314" y="262" font-size="16" fill="#434448">로그인 창 · 내 정보 제공</text>
+  <rect x="1290" y="310" width="270" height="100" rx="14" fill="#F1F6FE" stroke="#4285F4" stroke-width="3"/>
+  <text x="1314" y="352" font-size="22" font-weight="700" fill="#0E0E0E">Google 로그인</text>
+  <text x="1314" y="382" font-size="16" fill="#434448">로그인 창 · 내 정보 제공</text>
+
+  <!-- Express ↔ 소셜 로그인 (②) -->
+  <line x1="1098" y1="360" x2="1282" y2="360" stroke="#B45309" stroke-width="3" marker-start="url(#mA)" marker-end="url(#mA)"/>
+  <polyline points="1190,360 1190,240 1282,240" fill="none" stroke="#B45309" stroke-width="3" marker-end="url(#mA)"/>
+  <text x="1200" y="388" font-size="15" font-weight="600" fill="#B45309" text-anchor="middle">② 내 정보 요청</text>
+
+  <!-- Gemini -->
+  <rect x="1290" y="490" width="270" height="120" rx="14" fill="#F0FAF8" stroke="#0F766E" stroke-width="3"/>
+  <text x="1314" y="534" font-size="22" font-weight="700" fill="#0E0E0E">Gemini AI</text>
+  <text x="1314" y="564" font-size="16" fill="#434448">리뷰를 읽고 한 줄 요약</text>
+  <text x="1314" y="590" font-size="16" fill="#6F7176">(AI 요약 칸에 표시)</text>
+
+  <!-- Express ↔ Gemini (③) -->
+  <polyline points="1098,440 1190,440 1190,550 1282,550" fill="none" stroke="#0F766E" stroke-width="3" marker-start="url(#mT)" marker-end="url(#mT)"/>
+  <text x="1198" y="508" font-size="15" font-weight="600" fill="#0F766E">③ 요약 요청</text>
+
+  <!-- 아래: 세 가지 흐름 설명 -->
+  <rect x="48" y="696" width="480" height="184" rx="16" fill="#FFFFFF" stroke="#582F82" stroke-width="2"/>
+  <circle cx="84" cy="734" r="18" fill="#582F82"/>
+  <text x="84" y="741" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+  <text x="114" y="742" font-size="22" font-weight="700" fill="#582F82">목록 · 상세 보기</text>
+  <text x="76" y="784" font-size="17" fill="#29292C">index.html을 받아 실행</text>
+  <text x="76" y="816" font-size="17" fill="#29292C">GET /api/places → 공간 목록</text>
+  <text x="76" y="848" font-size="17" fill="#29292C">GET /api/places/:id → 리뷰</text>
+
+  <rect x="560" y="696" width="480" height="184" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+  <circle cx="596" cy="734" r="18" fill="#B45309"/>
+  <text x="596" y="741" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <text x="626" y="742" font-size="22" font-weight="700" fill="#B45309">카카오 · 구글 로그인</text>
+  <text x="588" y="784" font-size="17" fill="#29292C">로그인 버튼 → 카카오 · 구글 창</text>
+  <text x="588" y="816" font-size="17" fill="#29292C">돌아온 code를 토큰 · 내 정보로</text>
+  <text x="588" y="848" font-size="17" fill="#29292C">users 저장 · 세션으로 로그인 기억</text>
+
+  <rect x="1072" y="696" width="480" height="184" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+  <circle cx="1108" cy="734" r="18" fill="#0F766E"/>
+  <text x="1108" y="741" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+  <text x="1138" y="742" font-size="22" font-weight="700" fill="#0F766E">리뷰 쓰기</text>
+  <text x="1100" y="784" font-size="17" fill="#29292C">POST /api/reviews (로그인 필수)</text>
+  <text x="1100" y="816" font-size="17" fill="#29292C">작성자는 세션에서 꺼냄 (조작 방지)</text>
+  <text x="1100" y="848" font-size="17" fill="#29292C">reviews 저장 → Gemini 요약 갱신</text>
+</svg>
