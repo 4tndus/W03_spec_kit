@@ -393,13 +393,98 @@ app.post('/api/reviews', requireLogin, (req, res) => {
   res.json({ id: info.lastInsertRowid });
 });
 
+// ── 리뷰 수정 · 삭제 API ───────────────────────────────────
+// 내가 쓴 리뷰만 고치거나 지울 수 있습니다. 작성자 확인은 화면이 아니라 여기(서버)에서 합니다 —
+// 화면에서 버튼을 숨기는 것만으로는 브라우저가 보내는 요청을 막을 수 없기 때문입니다.
+// 둘 다 끝난 뒤 그 공간의 AI 요약을 다시 만듭니다 (리뷰가 0개가 되면 AI 를 부르지 않고 요약만 지움).
+
+// 리뷰를 찾아서 "로그인한 사람이 쓴 것인지" 확인. 문제가 있으면 응답까지 보내고 null 을 돌려줌.
+function findMyReview(req, res) {
+  const review = db.prepare('SELECT * FROM reviews WHERE id = ?').get(req.params.id);
+  if (!review) {
+    res.status(404).json({ error: '없는 리뷰예요' });
+    return null;
+  }
+  if (Number(review.userId) !== Number(req.session.userId)) {
+    res.status(403).json({ error: '내가 쓴 리뷰만 고치거나 지울 수 있어요' });
+    return null;
+  }
+  return review;
+}
+
+// PUT /api/reviews/:id   { rating, content }
+app.put('/api/reviews/:id', requireLogin, (req, res) => {
+  const review = findMyReview(req, res);
+  if (!review) return;
+
+  const { content } = req.body;
+  const rating = Number(req.body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+    return res.status(400).json({ error: '평점은 1~5 중에 골라 주세요' });
+  if (typeof content !== 'string' || !content.trim())
+    return res.status(400).json({ error: '내용을 써 주세요' });
+
+  db.prepare('UPDATE reviews SET rating = ?, content = ? WHERE id = ?').run(rating, content, review.id);
+  queueSummary(Number(review.placeId)).catch((e) => console.error('요약 갱신 실패:', e.message));
+  res.json({ ok: true });
+});
+
+// DELETE /api/reviews/:id
+app.delete('/api/reviews/:id', requireLogin, (req, res) => {
+  const review = findMyReview(req, res);
+  if (!review) return;
+
+  db.prepare('DELETE FROM reviews WHERE id = ?').run(review.id);
+  queueSummary(Number(review.placeId)).catch((e) => console.error('요약 갱신 실패:', e.message));
+  res.json({ ok: true });
+});
+
 // ── AI 리뷰 요약 (M9) ──────────────────────────────────────
 // 요약은 미리 만들어서 place_summaries 테이블에 저장해 둡니다.
 //   - 목록 · 상세는 저장된 요약을 그대로 보여 줌 (보는 순간 AI 를 부르지 않음)
 //   - 리뷰가 새로 쓰이면 그 공간 요약만 다시 만듦 (POST /api/reviews)
-//   - 서버를 켤 때 요약이 없거나 리뷰 수가 달라진 공간을 채움 (backfillSummaries)
+//   - 서버를 켤 때 요약이 없거나 · 리뷰 수가 달라졌거나 · 말투가 합니다체가 아닌 공간을 채움 (backfillSummaries)
 //
 // ⚠ 키는 반드시 서버에만 둡니다. 브라우저에서 직접 부르면 키가 그대로 노출됩니다.
+
+// 요약 말투는 합니다체("~습니다", "~입니다")로 통일합니다. 빈 목록 안내 "아직 리뷰가 없습니다." 와 같은 말투입니다.
+function isFormalSummary(s) {
+  return typeof s === 'string' && /니다\.$/.test(s);
+}
+
+// AI 가 준 글을 다듬음: 첫 줄만 · 끝에 붙은 "(33자)" 와 양끝 따옴표 제거 · 끝 문장부호는 마침표 하나로
+function tidySummary(raw) {
+  const first = String(raw).trim().split(/\r?\n/)[0];
+  const t = first
+    .replace(/\s*[\(\[（]\s*\d+\s*자\s*[\)\]）]\s*$/, '')
+    .replace(/^["“”'‘’「」『』]+|["“”'‘’「」『』]+$/g, '')
+    .replace(/[\s.!?。…]+$/, '')
+    .trim();
+  return t === '' ? '' : t + '.';
+}
+
+// Gemini 에 한 번 물어서 글만 받아 옴. 실패하면 예외를 던집니다.
+async function askGemini(prompt) {
+  const KEY = process.env.GEMINI_API_KEY;
+  const r = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+    {
+      method: 'POST',
+      headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+      // temperature 를 낮춰서 같은 리뷰에는 비슷한 문장 · 같은 말투가 나오게 함
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } }),
+      signal: AbortSignal.timeout(45000),   // 45초 넘으면 포기 (모델이 느릴 때 20초로는 모자람)
+    }
+  );
+  const data = await r.json();
+
+  // Gemini 가 오류로 답하면 그 문장을 로그에 남기고 실패로 처리
+  if (!r.ok) {
+    console.error('gemini error:', r.status, data.error && data.error.message);
+    throw new Error('gemini ' + r.status);
+  }
+  return data.candidates[0].content.parts[0].text;
+}
 
 // 한 공간의 리뷰를 Gemini 로 요약. 리뷰가 없으면 AI 를 부르지 않습니다 — 돈이 나가는 호출입니다.
 // 실패하면 예외를 던집니다.
@@ -412,33 +497,25 @@ async function summarizeReviews(placeId) {
     '가격이 적당한지 등을 고려해 "학생이 방문하기에 부담스럽지 않은가" 에 답하는 한 문장으로 요약한다.',
     '리뷰에 가격 얘기가 없거나 학생에게 부담스러운지 알 수 없으면, 어떤 식당인지 리뷰를 깔끔하게 정리한 한 문장으로 요약한다.',
     '40자 이내. 리뷰에 없는 말은 지어내지 말 것.',
+    '말투는 반드시 합니다체로 통일한다. 문장은 "~습니다", "~입니다", "~없습니다", "~않습니다" 처럼 "니다"로 끝내고 마침표(.)를 하나만 붙인다.',
+    '"~다", "~함", "~음" 같은 평어체로 끝내거나, "~맛집", "~분위기" 같은 명사로 끝내는 것은 금지한다.',
+    '예) 양이 푸짐하고 가격 부담이 없습니다. / 혼자 먹기 편한 조용한 식당입니다.',
     '요약 문장만 출력하고, 글자 수나 설명은 덧붙이지 말 것.',
     '',
     '리뷰:',
     ...rows.map((r) => '- ' + r.content),
   ].join('\n');
 
-  const KEY = process.env.GEMINI_API_KEY;
-  const r = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-    {
-      method: 'POST',
-      headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      signal: AbortSignal.timeout(45000),   // 45초 넘으면 포기 (모델이 느릴 때 20초로는 모자람)
-    }
-  );
-  const data = await r.json();
-
-  // Gemini 가 오류로 답하면 그 문장을 로그에 남기고 실패로 처리
-  if (!r.ok) {
-    console.error('gemini error:', r.status, data.error && data.error.message);
-    throw new Error('gemini ' + r.status);
+  // 합니다체가 아니면 다시 요청 (최대 3번). 그래도 안 맞으면 마지막 글을 그대로 씀 — 요약이 없는 것보다 낫습니다.
+  let summary = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const tidy = tidySummary(await askGemini(prompt));
+    if (tidy !== '') summary = tidy;
+    if (isFormalSummary(tidy)) break;
+    if (attempt < 3) console.warn('요약 말투가 합니다체가 아니라 다시 요청 (placeId ' + placeId + ', ' + attempt + '번째)');
   }
-
-  // 모델이 끝에 "(33자)" 같은 글자 수를 붙여 오면 지움
-  const summary = data.candidates[0].content.parts[0].text.trim()
-    .replace(/\s*[\(\[（]\s*\d+\s*자\s*[\)\]）]\s*$/, '');
+  if (summary === '') throw new Error('gemini 빈 응답');
+  if (!isFormalSummary(summary)) console.warn('요약 말투를 맞추지 못함 (placeId ' + placeId + '):', summary);
   return { summary, count: rows.length };
 }
 
@@ -480,13 +557,14 @@ function queueSummary(placeId) {
   return job.done;
 }
 
-// 서버를 켤 때: 요약이 없거나, 저장된 리뷰 수와 지금 리뷰 수가 다른 공간만 하나씩 채움
+// 서버를 켤 때: 요약이 없거나, 저장된 리뷰 수와 지금 리뷰 수가 다르거나,
+// 저장된 요약의 말투가 합니다체가 아닌 공간만 하나씩 (다시) 만듦
 async function backfillSummaries() {
   if (!process.env.GEMINI_API_KEY) return;
   const counts = db.prepare('SELECT placeId, COUNT(*) AS n FROM reviews GROUP BY placeId').all();
   for (const { placeId, n } of counts) {
-    const saved = db.prepare('SELECT reviewCount FROM place_summaries WHERE placeId = ?').get(placeId);
-    if (saved && saved.reviewCount === n) continue;
+    const saved = db.prepare('SELECT reviewCount, summary FROM place_summaries WHERE placeId = ?').get(placeId);
+    if (saved && saved.reviewCount === n && isFormalSummary(saved.summary)) continue;
     try {
       await queueSummary(placeId);
     } catch (e) {

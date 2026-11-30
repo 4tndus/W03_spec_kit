@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>캠퍼스 공간 리뷰</title>
+<script>
+  // 새로고침 · 공유받은 링크로 상세(#/place/번호)나 로그인 오류 화면에 바로 들어올 때,
+  // 데이터가 오기 전에 메인 화면이 잠깐 보였다 사라지지 않게 화면이 그려지기 전에 표시를 해 둠.
+  // 데이터를 받아 해당 화면을 그린 뒤(아래쪽 load().then … finally) 이 표시를 지움.
+  if (/^#\/place\/\d+$/.test(location.hash) || /[?&]login_error=/.test(location.search)) {
+    document.documentElement.classList.add('boot-detail');
+  }
+</script>
 <!-- 폰트: SUIT(가변) · 아이콘: Material Symbols -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
@@ -99,6 +107,8 @@
   .icon-fill { font-variation-settings: 'FILL' 1; }
   /* 상세 화면에서는 목록용 영역(소개 · 필터 바)을 숨김 */
   body.is-detail .list-only { display: none; }
+  /* 상세 주소(#/place/번호) · 로그인 오류로 바로 들어올 때: 데이터가 오기 전에 메인(소개 · 검색창)이 잠깐 보이지 않게 처음부터 숨김 */
+  html.boot-detail .list-only { display: none; }
 
   /* 버튼 (기본 = 보조 버튼) */
   button { display: inline-flex; align-items: center; justify-content: center; gap: var(--gap-3);
@@ -114,9 +124,13 @@
                  background: var(--white-75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
                  border-bottom: 1px solid var(--gray-100); }
   .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-5); }
-  .brand { display: flex; align-items: center; gap: var(--gap-3);
+  .brand { display: flex; align-items: center; gap: var(--gap-3); color: inherit; text-decoration: none;
+           border-radius: var(--radius-small);
            font: 700 18px/1.4 var(--font-family); }                                        /* T03_B */
-  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sungshin-violet); }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sungshin-violet);
+                transition: transform .3s; }
+  .brand:hover .dot { transform: scale(1.25); }
+  .brand:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
 
   /* ── 소개 영역 + 평점 TOP 3 ─────────────────────────────── */
   .hero { background: var(--surface-card); padding: var(--padding-10) 0; }
@@ -161,7 +175,7 @@
                         border: 1px solid var(--gray-200); border-radius: var(--radius-medium-1);
                         background: var(--surface-card); color: var(--black); }
   input::placeholder, textarea::placeholder { color: var(--gray-400); }
-  .search-field input:focus, .card textarea:focus {
+  .search-field input:focus, .card textarea:focus, .rv-card textarea:focus {
     outline: none; border-color: var(--sungshin-violet); box-shadow: 0 0 0 3px var(--focus-ring); }
 
   .segmented { display: inline-flex; gap: var(--gap-2); padding: var(--padding-2);
@@ -189,6 +203,9 @@
 
   /* ── 목록 ─────────────────────────────────────────────── */
   .page { padding-top: var(--padding-9); padding-bottom: var(--padding-10); }
+  /* 목록 화면에서는 검색 결과가 적어도 페이지가 짧아지지 않게 최소 높이를 줌
+     (짧아지면 브라우저가 스크롤 위치를 위로 끌어올려 화면이 튐) */
+  body:not(.is-detail) #app { min-height: calc(100vh - 200px); }
   .count { display: inline-flex; align-items: center; margin: 0 0 var(--gap-5);
            padding: var(--padding-2) var(--padding-5); border-radius: var(--radius-round);
            background: var(--gray-100); color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }  /* C01_M */
@@ -251,6 +268,25 @@
   .detail .summary { margin: 0; color: var(--gray-900); }
   .detail .summary span:last-child { display: block; }
 
+  /* 빈 목록 안내 (검색 결과 없음 · 등록된 공간 없음) — 상자 없이 가운데 정렬 */
+  .empty-view { display: flex; flex-direction: column; align-items: center; text-align: center;
+           padding: var(--gap-11) var(--padding-6) var(--gap-9); }
+  .empty-icon { width: 96px; height: 96px; margin-bottom: var(--gap-7); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; background: var(--gray-50); }
+  .empty-icon-in { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center;
+                   justify-content: center; background: var(--violet-tint); color: var(--sungshin-violet); }
+  .empty-icon-in .material-symbols-outlined { font-size: 32px; }
+  .empty-title { margin: 0 0 var(--gap-3); color: var(--black); font: 600 18px/1.4 var(--font-family); }   /* T03_SB */
+  .empty-desc { margin: 0; color: var(--gray-600); }
+  .empty-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-3); margin-top: var(--gap-6); }
+  .empty-chips:empty { display: none; }
+  .empty-chip { display: inline-flex; align-items: center; gap: var(--gap-2); max-width: 260px; height: 32px;
+                padding: 0 var(--padding-5); border-radius: var(--radius-round);
+                background: var(--surface-card); border: 1px solid var(--gray-200); color: var(--gray-700);
+                font: 500 12px/1.5 var(--font-family); }                                         /* C01_M */
+  .empty-chip .material-symbols-outlined { flex-shrink: 0; font-size: 16px; color: var(--gray-400); }
+  .empty-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   .state { background: var(--surface-card); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-2);
            padding: var(--padding-10) var(--padding-8); text-align: center; color: var(--gray-600); }
   .state strong { display: block; margin-bottom: var(--gap-3); color: var(--black);
@@ -271,11 +307,13 @@
                 margin-bottom: var(--gap-5); }
 
   /* 히어로: 사진 + 기본 정보 */
-  .d-hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); align-items: stretch; }
+  /* 가게 정보 카드: 사진은 고정 폭(세로가 짧게), 정보는 사진 높이에 맞춰 세로 가운데에 모아 둠 —
+     아래 평점 · 리뷰 쓰기가 첫 화면에 더 많이 보이게 */
+  .d-hero { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--gap-7); align-items: center; }
   .d-media { border-radius: var(--radius-medium-1); overflow: hidden; background: var(--gray-100); }
   .d-media .photo { width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
   .d-media .noimg { aspect-ratio: 16 / 10; }
-  .d-info { display: flex; flex-direction: column; gap: var(--gap-5); min-width: 0; }
+  .d-info { display: flex; flex-direction: column; gap: var(--gap-4); min-width: 0; }
   .d-chips { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-3); }
   .chip-cat { display: inline-flex; align-items: center; height: 28px; padding: 0 var(--padding-5);
               border-radius: var(--radius-round); background: var(--violet-tint); color: var(--sungshin-violet);
@@ -290,7 +328,7 @@
   .d-lines { display: flex; flex-direction: column; gap: var(--gap-3); }
   .d-line { display: flex; align-items: center; gap: var(--gap-3); margin: 0; color: var(--gray-800); }
   .d-line .material-symbols-outlined { flex-shrink: 0; font-size: 18px; color: var(--gray-400); }
-  .d-info .tags { margin-top: auto; }
+  .d-info .tags { margin-top: var(--gap-2); }   /* 시간 바로 아래에 붙임 (예전에는 카드 맨 아래로 밀려 있었음) */
 
   /* 평점 + AI 요약 */
   .d-score { display: grid; grid-template-columns: minmax(220px, auto) 1fr; gap: var(--gap-7); align-items: center; }
@@ -348,6 +386,20 @@
   .rv-rating strong { color: var(--gray-600); font: 600 12px/1.5 var(--font-family); }
   .rv-date { flex-shrink: 0; color: var(--gray-400); font: 400 12px/1.5 var(--font-family); } /* C01_R */
   .rv-body { margin: var(--gap-3) 0 0 calc(40px + var(--gap-4)); color: var(--gray-900); }
+  .rv-name-row { display: flex; align-items: center; gap: var(--gap-3); min-width: 0; }
+  .rv-mine { flex-shrink: 0; padding: 0 var(--padding-4); border-radius: var(--radius-round);
+             background: var(--violet-tint); color: var(--sungshin-violet); font: 500 12px/1.5 var(--font-family); }   /* C01_M */
+  .rv-actions { display: flex; justify-content: flex-end; gap: var(--gap-2); margin-top: var(--gap-3); }
+  .rv-act { height: 32px; padding: 0 var(--padding-5); gap: var(--gap-2); font: 500 12px/1.5 var(--font-family); }
+  .rv-act .material-symbols-outlined { font-size: 16px; }
+  .rv-act.danger:hover { background: var(--error-tint); color: var(--error); }
+  /* 고치는 중인 카드 */
+  .rv-card.editing { border-color: var(--sungshin-violet); box-shadow: 0 0 0 3px var(--focus-ring); }
+  .rv-edit { display: flex; flex-direction: column; gap: var(--gap-4); margin-top: var(--gap-5); }
+  .rv-edit-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-3); }
+  .rv-edit-actions button { height: 40px; padding: 0 var(--padding-7); font-weight: 600; }
+  #rv-edit-msg { color: var(--error); font: 400 12px/1.5 var(--font-family); }
+  #rv-edit-msg:empty { display: none; }
   .rv-empty { margin: 0; padding: var(--padding-10) var(--padding-8); text-align: center; color: var(--gray-500);
               background: var(--surface-card); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-2); }
 
@@ -374,7 +426,7 @@
   .star-btn.on .material-symbols-outlined { color: var(--sungshin-violet); font-variation-settings: 'FILL' 1; }
   .field-label { color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }
   .form-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-3); }
-  .card textarea { width: 100%; padding: var(--padding-5) var(--padding-6); resize: vertical;
+  .card textarea, .rv-card textarea { width: 100%; padding: var(--padding-5) var(--padding-6); resize: vertical;
                    border: 1px solid var(--gray-200); border-radius: var(--radius-medium-1);
                    background: var(--surface-card); color: var(--black); }
   #rv-submit { height: 48px; padding: 0 var(--padding-8); background: var(--sungshin-violet);
@@ -387,6 +439,8 @@
   /* ── 로그인 · 로그인 오류 화면 ─────────────────────────── */
   .btn-primary { background: var(--sungshin-violet); border-color: transparent; color: var(--white); font-weight: 600; }
   .btn-primary:hover { background: var(--sungshin-violet-bright); border-color: transparent; }
+  .btn-danger { background: var(--error); border-color: transparent; color: var(--white); font-weight: 600; }
+  .btn-danger:hover { background: var(--error); border-color: transparent; filter: brightness(.9); }
   .btn-block { width: 100%; height: 48px; }
   .btn-ghost { border-color: transparent; background: transparent; color: var(--gray-700); }
   .btn-ghost:hover { background: var(--black-5); border-color: transparent; color: var(--black); }
@@ -427,6 +481,29 @@
   .auth-notice-head p { margin: 0; }
   .auth-notice-head p + p { margin-top: var(--gap-2); color: var(--gray-600); font: 400 12px/1.5 var(--font-family); }  /* C01_R */
   .auth-notice button { height: 36px; padding: 0 var(--padding-6); font: 600 12px/1.5 var(--font-family); }
+
+  /* ── 확인 모달 (로그아웃) ──────────────────────────────── */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+                    padding: var(--padding-6); background: var(--black-50);
+                    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+                    animation: modal-fade .2s ease-out; }
+  .modal { width: 100%; max-width: 400px; text-align: center;
+           padding: var(--padding-9) var(--padding-8) var(--padding-8);
+           background: var(--surface-card); border-radius: var(--radius-large);
+           box-shadow: 0 24px 48px -12px var(--black-25);
+           animation: modal-pop .28s cubic-bezier(0.16, 1, 0.3, 1); }
+  .modal-title { margin: 0 0 var(--gap-3); color: var(--black); font: 700 20px/1.4 var(--font-family); }   /* T02_B */
+  .modal-desc { margin: 0 0 var(--gap-8); color: var(--gray-600); }
+  .modal-actions { display: flex; gap: var(--gap-3); }
+  .modal-msg { margin: var(--gap-4) 0 0; color: var(--error); font: 400 12px/1.5 var(--font-family); }   /* C01_R */
+  .modal-msg:empty { display: none; }
+  .modal-actions button { flex: 1; height: 48px; border-radius: var(--radius-medium-1); font-weight: 600; }
+  /* 키보드 포커스: 브라우저 기본 검은 테두리 대신 디자인 시스템의 보라 테두리 + 연한 링 */
+  .modal-actions button:focus-visible { outline: none; border-color: var(--sungshin-violet);
+                                        box-shadow: 0 0 0 3px var(--focus-ring); }
+  @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal { animation: none; } }
   @media (max-width: 560px) {
     .auth-card { padding: var(--padding-8) var(--padding-6); }
   }
@@ -438,7 +515,8 @@
     .d-side { position: static; }
   }
   @media (max-width: 860px) {
-    .d-hero { grid-template-columns: 1fr; gap: var(--gap-6); }
+    .d-hero { grid-template-columns: 1fr; gap: var(--gap-6); align-items: stretch; }
+    .d-media .photo, .d-media .noimg { aspect-ratio: 16 / 9; }   /* 좁은 화면에서도 사진을 조금 낮게 */
     .d-score { grid-template-columns: 1fr; gap: var(--gap-5); }
     .score-box { padding-right: 0; padding-bottom: var(--gap-5); border-right: 0; border-bottom: 1px solid var(--gray-100); }
   }
@@ -469,7 +547,7 @@
 <body>
 
 <header class="site-header"><div class="wrap header-inner">
-  <div class="brand"><span class="dot"></span>캠퍼스 공간 리뷰</div>
+  <a class="brand" href="/" onclick="goHome(event)"><span class="dot"></span>캠퍼스 공간 리뷰</a>
   <div id="auth"></div>
 </div></header>
 
@@ -530,6 +608,9 @@ let selectedId = null;
 let loadedReviews = [];
 let reviewSort = 'latest';   // 'latest' = 서버가 준 순서(최신순) | 'high' = 별점 높은순
 const RATING_LABEL = { 1: '많이 아쉬워요', 2: '조금 아쉬워요', 3: '보통이에요', 4: '만족스러워요', 5: '아주 만족해요' };
+let currentUserId = null;     // 로그인한 사람의 id (로그아웃 상태면 null) — 내 리뷰에만 수정 · 삭제 버튼을 보이려고
+let editingReviewId = null;   // 지금 고치는 중인 리뷰 id (없으면 null)
+let editDraft = null;         // 고치는 중인 값 { rating, content } — 정렬을 바꿔 다시 그려도 쓰던 글이 남게
 
 /* ── 데이터 불러오기 ─────────────────────────────────────── */
 async function load() {
@@ -656,13 +737,18 @@ function fillScore(count, avg) {
 }
 
 /* ── 상세 보기 ──────────────────────────────────────────── */
-function showDetail(id) {
+// opts.push === false 면 주소를 건드리지 않고 화면만 그림 (뒤로가기 · 새로고침 · 링크로 바로 들어온 경우)
+function showDetail(id, opts = {}) {
   const place = state.places.find(p => p.id === id);
   if (!place) return;
   selectedId = id;
   loadedReviews = [];
   reviewSort = 'latest';
-  history.pushState({ detail: id }, ''); // 시스템 뒤로가기가 목록으로 오도록 히스토리 한 칸 추가
+  editingReviewId = null;
+  editDraft = null;
+  // 주소에 #/place/번호 를 붙임 → 새로고침해도 이 공간이 열리고, 주소를 그대로 공유할 수 있음.
+  // fromList: 목록에서 눌러 들어왔다는 표시 — 「목록으로」 버튼이 한 칸 뒤로 갈지 정하는 데 씀.
+  if (opts.push !== false) history.pushState({ detail: id, fromList: true }, '', '#/place/' + id);
   document.body.classList.add('is-detail');   // 소개 · 필터 바 숨김 (.list-only)
   window.scrollTo(0, 0);
   const photo = place.photo
@@ -670,7 +756,7 @@ function showDetail(id) {
     : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
   app.innerHTML = `
     <div class="detail">
-      <button class="back-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span>목록으로 돌아가기</button>
+      <button class="back-btn" onclick="backToList()"><span class="material-symbols-outlined">arrow_back</span>목록으로 돌아가기</button>
 
       <section class="card d-hero">
         <div class="d-media">${photo}</div>
@@ -777,7 +863,7 @@ function setFormRating(n) {
   const input = document.getElementById('rv-rating');
   if (!input) return;
   input.value = String(n);
-  document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.score) <= n));
+  document.querySelectorAll('#review-form .star-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.score) <= n));   // 리뷰 쓰기 칸의 별만 (고치는 중인 리뷰의 별과 섞이지 않게)
   document.getElementById('rv-rating-label').textContent = `${n}점 · ${RATING_LABEL[n]}`;
 }
 
@@ -822,19 +908,31 @@ async function submitReview(id) {
 
 /* ── 리뷰 목록 불러오기 ─────────────────────────────────── */
 function loadReviews(id) {
-  // 리뷰는 서버에서만 받을 수 있어서, 위쪽 상세를 먼저 그린 뒤 따로 채움
-  return fetch(`/api/places/${id}`)
-    .then(r => {
+  // 리뷰는 서버에서만 받을 수 있어서, 위쪽 상세를 먼저 그린 뒤 따로 채움.
+  // 내가 쓴 리뷰를 알아보려고 로그인한 사람(/api/me)도 같이 물음 — 실패하면 로그아웃 상태로 봄.
+  const me = fetch('/api/me').then(r => r.json()).then(d => (d.user ? Number(d.user.id) : null)).catch(() => null);
+  return Promise.all([
+    fetch(`/api/places/${id}`).then(r => {
       if (!r.ok) throw new Error(r.status);
       return r.json();
-    })
-    .then(detail => {
+    }),
+    me,
+  ])
+    .then(([detail, userId]) => {
       if (selectedId !== id) return; // 그 사이 목록으로 돌아갔거나 다른 공간으로 갔으면 그리지 않음
+      currentUserId = userId;
       loadedReviews = detail.reviews;
+      // 고치던 리뷰가 그 사이 사라졌다면 고치기를 끝냄
+      if (editingReviewId !== null && !loadedReviews.some(r => Number(r.id) === editingReviewId)) {
+        editingReviewId = null;
+        editDraft = null;
+      }
       renderReviews();
       // 방금 받은 리뷰로 평점도 다시 계산 (리뷰가 0개면 avg 는 null)
       const n = loadedReviews.length;
       fillScore(n, n === 0 ? null : loadedReviews.reduce((sum, r) => sum + Number(r.rating), 0) / n);
+      // 마지막 리뷰를 지운 경우: 서버가 요약을 지우는 건 뒤에서 일어나므로, 요약 칸은 바로 "리뷰 없음"으로
+      if (n === 0) document.getElementById('summary').innerHTML = `<p class="summary empty"><span>아직 리뷰가 없습니다.</span></p>`;
     })
     .catch(() => {
       if (selectedId !== id) return;
@@ -867,30 +965,178 @@ function renderReviews() {
   document.getElementById('reviews').innerHTML = n === 0
     ? `<p class="rv-empty">아직 리뷰가 없어요</p>`
     : list.map(reviewHTML).join('');
+  // 고치는 중인 리뷰의 글은 값으로 넣음 (HTML 로 넣으면 글자가 깨질 수 있음). 쓸 때마다 editDraft 에 기억.
+  if (editingReviewId !== null) {
+    const ta = document.getElementById('rv-edit-content');
+    if (ta) {
+      ta.value = editDraft.content;
+      ta.addEventListener('input', () => { editDraft.content = ta.value; });
+    }
+  }
   const stats = document.getElementById('d-stats');
   stats.innerHTML = statsHTML();
   stats.hidden = n === 0;   // 리뷰가 없으면 통계 카드를 숨김
 }
 
-// 리뷰 한 장. nickname 이 null 이면 "탈퇴한 사용자"
+// 내가 쓴 리뷰인가 — 수정 · 삭제 버튼을 보일지 정함. (서버가 요청을 받을 때 따로 한 번 더 확인함)
+function isMine(r) {
+  return currentUserId !== null && r.userId !== null && r.userId !== undefined && Number(r.userId) === currentUserId;
+}
+
+// 리뷰 한 장. nickname 이 null 이면 "탈퇴한 사용자". 내 리뷰면 수정 · 삭제 버튼, 고치는 중이면 수정 폼.
 function reviewHTML(r) {
   const gone = r.nickname === null || r.nickname === undefined;
   const rating = Number(r.rating);
+  const mine = isMine(r);
   const avatar = gone
     ? `<span class="avatar gone"><span class="material-symbols-outlined">person_off</span></span>`
     : `<span class="avatar">${esc(Array.from(String(r.nickname))[0] ?? '')}</span>`;
+  const nameRow = `<span class="rv-name-row">
+      <span class="rv-name${gone ? ' gone' : ''}">${gone ? '탈퇴한 사용자' : esc(r.nickname)}</span>
+      ${mine ? `<span class="rv-mine">내 리뷰</span>` : ''}
+    </span>`;
+
+  // 고치는 중: 별 5개 + 글 + 저장 · 취소
+  if (mine && editingReviewId === Number(r.id)) {
+    const cur = editDraft.rating;
+    return `
+    <article class="rv-card editing">
+      <div class="rv-head">
+        ${avatar}
+        <div class="rv-who">${nameRow}</div>
+        <time class="rv-date">${esc(r.createdAt)}</time>
+      </div>
+      <div class="rv-edit">
+        <div class="star-pick">
+          <div class="star-pick-top"><span>별점 선택</span><strong id="rv-edit-label">${cur}점 · ${RATING_LABEL[cur] ?? ''}</strong></div>
+          <div class="star-pick-row" role="group" aria-label="별점">
+            ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn${n <= cur ? ' on' : ''}" data-score="${n}" aria-label="${n}점" onclick="setEditRating(${n})"><span class="material-symbols-outlined">star</span></button>`).join('')}
+          </div>
+        </div>
+        <textarea id="rv-edit-content" rows="4" aria-label="리뷰 내용" placeholder="내용을 써 주세요"></textarea>
+        <div class="rv-edit-actions">
+          <button id="rv-edit-save" class="btn-primary" onclick="saveReviewEdit()">저장</button>
+          <button onclick="cancelReviewEdit()">취소</button>
+          <span id="rv-edit-msg" role="alert"></span>
+        </div>
+      </div>
+    </article>`;
+  }
+
   return `
     <article class="rv-card">
       <div class="rv-head">
         ${avatar}
         <div class="rv-who">
-          <span class="rv-name${gone ? ' gone' : ''}">${gone ? '탈퇴한 사용자' : esc(r.nickname)}</span>
+          ${nameRow}
           <span class="rv-rating"><span class="stars">${starsHTML(rating)}</span><strong>${rating.toFixed(1)}</strong></span>
         </div>
         <time class="rv-date">${esc(r.createdAt)}</time>
       </div>
       <p class="rv-body">${esc(r.content)}</p>
+      ${mine ? `<div class="rv-actions">
+        <button class="btn-ghost rv-act" onclick="startEditReview(${Number(r.id)})"><span class="material-symbols-outlined">edit</span>수정</button>
+        <button class="btn-ghost rv-act danger" onclick="askDeleteReview(${Number(r.id)})"><span class="material-symbols-outlined">delete</span>삭제</button>
+      </div>` : ''}
     </article>`;
+}
+
+/* ── 내 리뷰 수정 · 삭제 ────────────────────────────────────
+   수정: 카드 안에서 바로 고침 → 저장하면 PUT /api/reviews/:id
+   삭제: 확인 창을 거친 뒤 DELETE /api/reviews/:id
+   끝나면 리뷰 목록 · 평점 · 통계를 다시 불러오고, 목록 화면의 평점 · 리뷰 수도 새로 받음. */
+function startEditReview(reviewId) {
+  const r = loadedReviews.find(x => Number(x.id) === Number(reviewId));
+  if (!r || !isMine(r)) return;
+  editingReviewId = Number(r.id);
+  editDraft = { rating: Number(r.rating), content: r.content ?? '' };
+  renderReviews();
+  const ta = document.getElementById('rv-edit-content');
+  if (ta) {
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);   // 커서를 글 끝에
+  }
+}
+
+function setEditRating(n) {
+  if (editDraft === null) return;
+  editDraft.rating = n;
+  document.querySelectorAll('.rv-edit .star-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.score) <= n));
+  document.getElementById('rv-edit-label').textContent = `${n}점 · ${RATING_LABEL[n] ?? ''}`;
+}
+
+function cancelReviewEdit() {
+  editingReviewId = null;
+  editDraft = null;
+  renderReviews();
+}
+
+async function saveReviewEdit() {
+  const id = selectedId;
+  const reviewId = editingReviewId;
+  if (id === null || reviewId === null || editDraft === null) return;
+  const msg = document.getElementById('rv-edit-msg');
+  const btn = document.getElementById('rv-edit-save');
+
+  // 빈칸뿐이면 보내지 않음
+  if (!editDraft.content.trim()) {
+    msg.textContent = '내용을 써 주세요';
+    return;
+  }
+  msg.textContent = '';
+  btn.disabled = true;   // 보내는 동안 잠금
+
+  try {
+    const res = await fetch(`/api/reviews/${reviewId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: editDraft.rating, content: editDraft.content }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      // 401 · 403 · 404 · 400 은 서버 문구를 그대로 보여 줌
+      const m = document.getElementById('rv-edit-msg');
+      if (selectedId === id && m) m.textContent = data.error ?? '리뷰를 고치지 못했어요';
+      return;
+    }
+    if (selectedId !== id) return;
+    editingReviewId = null;
+    editDraft = null;
+    await loadReviews(id);
+    state.places = await fetch('/api/places').then(r => r.json());   // 목록 화면의 평점 · 리뷰 수도 새로
+  } catch (e) {
+    const m = document.getElementById('rv-edit-msg');
+    if (selectedId === id && m) m.textContent = '리뷰를 고치지 못했어요';
+  } finally {
+    const b = document.getElementById('rv-edit-save');
+    if (b) b.disabled = false;
+  }
+}
+
+function askDeleteReview(reviewId) {
+  const r = loadedReviews.find(x => Number(x.id) === Number(reviewId));
+  if (!r || !isMine(r)) return;
+  openConfirmModal({
+    icon: 'delete',
+    title: '리뷰를 삭제하시겠습니까?',
+    desc: '삭제한 리뷰는 되돌릴 수 없어요.',
+    confirmLabel: '삭제',
+    danger: true,
+    onConfirm: () => deleteReview(Number(reviewId)),
+  });
+}
+
+async function deleteReview(reviewId) {
+  const id = selectedId;
+  const res = await fetch(`/api/reviews/${reviewId}`, { method: 'DELETE' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? '리뷰를 지우지 못했어요');   // 확인 창이 이 문구를 보여 줌
+  if (editingReviewId === reviewId) { editingReviewId = null; editDraft = null; }
+  if (selectedId !== id) return;
+  await loadReviews(id);
+  try {
+    state.places = await fetch('/api/places').then(r => r.json());   // 목록 화면의 평점 · 리뷰 수도 새로
+  } catch (e) { /* 지우기는 이미 끝났으므로 목록 새로고침 실패는 알리지 않음 */ }
 }
 
 // 우측 패널 '리뷰 만족도 통계' — 5점 · 4점 · 3점 이하 개수 (받아 둔 리뷰를 세기만 함)
@@ -948,14 +1194,33 @@ function showList() {
   render();
 }
 
+// 헤더의 서비스 이름 — 어느 화면(상세 · 로그인 · 오류)에서든 메인(목록)으로. 새로고침 없이 화면만 바꿈.
+// 이미 목록이면 맨 위로 올라감. Ctrl · Cmd · 가운데 버튼 클릭은 평소 링크처럼 새 탭에서 열리게 둠.
+function goHome(e) {
+  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+  if (e) e.preventDefault();
+  if (document.body.classList.contains('is-detail')) {
+    history.replaceState(null, '', location.pathname + location.search);   // 상세 · 로그인 화면용으로 쌓아 둔 히스토리 한 칸을 목록 주소(#… 없음)로 바꿈
+    showList();
+    window.scrollTo(0, 0);
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
 /* ── 평점 TOP 3 ─────────────────────────────────────────
    리뷰가 있는(avg 가 null 이 아닌) 공간만, 평점 높은 순 → 같으면 리뷰 많은 순.
    filter 가 새 배열을 만들므로 원본 state.places 는 그대로. 보여 줄 게 없으면 영역을 비움. */
+let showcaseKey = null;   // 마지막으로 그린 TOP 3 의 내용 — 같으면 다시 그리지 않음 (검색할 때 사진이 깜빡이지 않게)
 function renderShowcase() {
   const top = state.places
     .filter(p => statsOf(p).avg !== null)
     .sort((a, b) => (b.avg - a.avg) || (b.count - a.count))
     .slice(0, 3);
+  // 화면에 나오는 값이 하나라도 바뀌면 키가 달라져서 다시 그림
+  const key = JSON.stringify(top.map(p => [p.id, p.name, p.category, p.photo, p.avg, p.count, p.summary]));
+  if (key === showcaseKey) return;
+  showcaseKey = key;
   document.getElementById('showcase').innerHTML = top.length === 0 ? '' : `
     <div class="showcase-head"><span>평점 TOP ${top.length}</span><span class="line"></span></div>
     <div class="showcase-grid">
@@ -999,10 +1264,23 @@ function render() {
     return;
   }
   if (view === 'empty') {
-    const searching = state.keyword.trim() !== '' || state.onlyQuiet;
+    const kw = state.keyword.trim();
+    const searching = kw !== '' || state.onlyQuiet;
+    // 어떤 조건으로 찾았는지 알약으로 보여 줌 (검색어는 사용자가 쓴 글자라 esc 로 안전하게)
+    const chips = (kw !== '' ? `<span class="empty-chip"><span class="material-symbols-outlined">search</span><span class="empty-chip-text">${esc(kw)}</span></span>` : '')
+                + (state.onlyQuiet ? `<span class="empty-chip"><span class="material-symbols-outlined">restaurant</span>혼밥만</span>` : '');
     app.innerHTML = searching
-      ? `<div class="state"><strong>찾는 공간이 없어요</strong><br>검색어를 지우거나 체크를 꺼 보세요.</div>`
-      : `<div class="state"><strong>아직 등록된 공간이 없어요</strong><br>곧 채워져요. 잠시 후 다시 들러주세요.</div>`;
+      ? `<div class="empty-view">
+           <div class="empty-icon"><span class="empty-icon-in"><span class="material-symbols-outlined">search_off</span></span></div>
+           <h3 class="empty-title">찾는 공간이 없어요</h3>
+           <p class="empty-desc">검색어를 지우거나 체크를 꺼 보세요.</p>
+           <div class="empty-chips">${chips}</div>
+         </div>`
+      : `<div class="empty-view">
+           <div class="empty-icon"><span class="empty-icon-in"><span class="material-symbols-outlined">storefront</span></span></div>
+           <h3 class="empty-title">아직 등록된 공간이 없어요</h3>
+           <p class="empty-desc">곧 채워져요. 잠시 후 다시 들러주세요.</p>
+         </div>`;
     return;
   }
 
@@ -1012,8 +1290,20 @@ function render() {
 }
 
 /* ── 이벤트 ─────────────────────────────────────────────── */
-document.getElementById('search').addEventListener('input', e => {
-  state.keyword = e.target.value; render();
+// 검색 — 글자를 칠 때마다 바로 그리면 화면이 계속 움직이므로, 입력을 멈추고 0.25초 뒤에 한 번만 그림.
+// 한글은 쓰는 도중 'ㅍ' → '파' → '파ㅅ' → '파스' 처럼 완성되지 않은 글자(낱자)가 잠깐 마지막에 오는데,
+// 그 낱자는 검색어에서 빼서 중간 단계에 "결과 없음"이 깜빡이지 않게 함. (입력창에 보이는 글자는 그대로)
+const searchInput = document.getElementById('search');
+let searchTimer = null;
+function applySearch() {
+  const keyword = searchInput.value.replace(/[ㄱ-ㆎ]$/, '');
+  if (keyword === state.keyword) return;   // 실제 검색어가 그대로면 다시 그리지 않음
+  state.keyword = keyword;
+  render();
+}
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applySearch, 250);
 });
 document.getElementById('quiet').addEventListener('change', e => {
   state.onlyQuiet = e.target.checked; render();
@@ -1030,8 +1320,44 @@ document.getElementById('sort').addEventListener('click', e => {
   render();
 });
 
-// 시스템 뒤로가기 · 「← 목록」 버튼(history.back) 모두 여기로 들어옴
-window.addEventListener('popstate', showList);
+/* ── 주소로 화면 고르기 ─────────────────────────────────────
+   상세 화면의 주소는 #/place/번호 (예: https://사이트/#/place/6).
+   - 처음 열 때 · 새로고침 · 링크로 바로 들어올 때: 주소에 번호가 있으면 그 공간을 보여 줌
+   - 뒤로가기 · 앞으로가기: 그때의 주소(와 기록해 둔 상태)에 맞는 화면을 보여 줌
+   없는 공간 번호면 목록으로 보냄. 번호가 없는 주소는 목록. */
+function placeIdFromHash() {
+  const m = location.hash.match(/^#\/place\/(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+function route() {
+  if (history.state && history.state.login) {   // 앞으로가기로 로그인 화면 기록에 온 경우
+    showLogin({ push: false });
+    return;
+  }
+  const id = placeIdFromHash();
+  if (id !== null && state.places.some(p => p.id === id)) {
+    showDetail(id, { push: false });
+    return;
+  }
+  if (id !== null) history.replaceState(null, '', location.pathname + location.search);   // 없는 공간 주소(#…)만 지우고 목록으로
+  showList();
+}
+
+// 시스템 뒤로가기 · 앞으로가기는 모두 여기로 들어옴
+window.addEventListener('popstate', route);
+
+// 「목록으로 돌아가기」 — 목록에서 눌러 들어왔으면 한 칸 뒤로.
+// 링크로 바로 들어와 뒤로 갈 곳이 없으면(또는 밖으로 나가 버리면 안 되므로) 주소를 목록으로 바꾸고 목록 화면을 보여 줌.
+function backToList() {
+  if (history.state && history.state.fromList) {
+    history.back();
+  } else {
+    history.replaceState(null, '', location.pathname + location.search);   // #… 만 지움
+    showList();
+    window.scrollTo(0, 0);
+  }
+}
 
 /* ── 로그인 화면 · 로그인 오류 화면 ─────────────────────────
    목록 · 상세와 같은 방식으로 #app 안을 갈아 끼움. 목록용 영역(소개 · 필터 바)은 숨김.
@@ -1082,8 +1408,8 @@ function copySiteAddress(btn) {
   }
 }
 
-function showLogin() {
-  history.pushState({ login: true }, '');   // 시스템 뒤로가기가 목록으로 오도록
+function showLogin(opts = {}) {
+  if (opts.push !== false) history.pushState({ login: true }, '');   // 시스템 뒤로가기가 이전 화면으로 오도록
   enterAuthView();
   const notice = isInAppBrowser() ? `
         <div class="auth-notice" role="note">
@@ -1107,7 +1433,7 @@ function showLogin() {
           <a class="btn-google" href="/auth/google">${GOOGLE_G}<span>Google로 계속하기</span></a>
           <a class="btn-kakao" href="/auth/kakao">카카오로 계속하기</a>
         </div>
-        <div class="auth-sub"><button class="btn-ghost" onclick="history.back()">목록으로 돌아가기</button></div>
+        <div class="auth-sub"><button class="btn-ghost" onclick="goHome()">목록으로 돌아가기</button></div>
       </div>
     </div>`;
 }
@@ -1143,6 +1469,126 @@ function showLoginErrorFromURL() {
   showLoginError(code, params.get('login_provider'));
 }
 
+/* ── 확인 모달 (로그아웃 · 리뷰 삭제 공통) ──────────────────
+   바로 실행하지 않고 이 창으로 먼저 물어봄.
+   닫기: 취소 버튼 · Esc · 바깥 영역 클릭.  열려 있는 동안 Tab 은 창 안에서만 돌고,
+   닫으면 눌렀던 버튼으로 포커스가 돌아감.
+   onConfirm 이 끝나면 창을 닫고, 실패(예외)하면 닫지 않고 그 문구를 창 안에 보여 줌.
+   danger 면 빨간 계열 (삭제처럼 되돌릴 수 없는 일). */
+let confirmReturnFocus = null;
+let confirmBusy = false;   // onConfirm 이 도는 동안에는 창을 닫지 못하게
+
+// 뒤 화면 스크롤을 막음. 그냥 overflow:hidden 만 걸면 스크롤바가 사라지면서 화면 폭이 그만큼 넓어져
+// 가운데 정렬된 내용이 오른쪽으로 밀리므로, 스크롤바가 있을 때는 그 자리를 비워 둠.
+function lockScroll() {
+  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;   // 스크롤바가 없으면 0
+  if (scrollbarWidth > 0) {
+    if (window.CSS && CSS.supports('scrollbar-gutter', 'stable')) {
+      document.documentElement.style.scrollbarGutter = 'stable';
+    } else {
+      document.body.style.paddingRight = scrollbarWidth + 'px';   // scrollbar-gutter 를 모르는 브라우저용
+    }
+  }
+  document.body.style.overflow = 'hidden';
+}
+function unlockScroll() {
+  document.body.style.overflow = '';
+  document.body.style.paddingRight = '';
+  document.documentElement.style.scrollbarGutter = '';
+}
+
+function openConfirmModal({ icon, title, desc, confirmLabel, danger, onConfirm }) {
+  if (document.getElementById('confirmModal')) return;   // 이미 열려 있으면 또 열지 않음
+  confirmReturnFocus = document.activeElement;
+  confirmBusy = false;
+  const root = document.createElement('div');
+  root.id = 'confirmModal';
+  root.className = 'modal-backdrop';
+  root.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+      <div class="auth-badge${danger ? ' error' : ''}"><span class="material-symbols-outlined icon-fill">${esc(icon)}</span></div>
+      <h2 class="modal-title" id="confirmTitle">${esc(title)}</h2>
+      <p class="modal-desc" id="confirmDesc">${esc(desc)}</p>
+      <div class="modal-actions">
+        <button id="confirmCancel">취소</button>
+        <button id="confirmOk" class="${danger ? 'btn-danger' : 'btn-primary'}">${esc(confirmLabel)}</button>
+      </div>
+      <p class="modal-msg" id="confirmMsg" role="alert"></p>
+    </div>`;
+  document.body.appendChild(root);
+  lockScroll();   // 뒤 화면이 스크롤되지 않게 (화면이 옆으로 밀리지 않게)
+
+  const cancel = document.getElementById('confirmCancel');
+  const ok = document.getElementById('confirmOk');
+  cancel.focus();   // 실수로 Enter 를 눌러도 실행되지 않게 「취소」에 포커스
+
+  cancel.addEventListener('click', closeConfirmModal);
+  ok.addEventListener('click', () => runConfirm(onConfirm));
+  root.addEventListener('mousedown', e => { if (e.target === root) closeConfirmModal(); });   // 바깥 클릭
+  root.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeConfirmModal(); return; }
+    if (e.key === 'Tab') {   // 창 밖으로 포커스가 나가지 않게 두 버튼 사이에서만 돌림
+      const first = cancel, last = ok;
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+}
+
+function closeConfirmModal() {
+  if (confirmBusy) return;   // 처리 중에는 닫지 않음
+  const root = document.getElementById('confirmModal');
+  if (!root) return;
+  root.remove();
+  unlockScroll();
+  if (confirmReturnFocus && document.contains(confirmReturnFocus)) confirmReturnFocus.focus();
+  confirmReturnFocus = null;
+}
+
+async function runConfirm(onConfirm) {
+  const ok = document.getElementById('confirmOk');
+  const cancel = document.getElementById('confirmCancel');
+  const msg = document.getElementById('confirmMsg');
+  if (!ok || confirmBusy) return;
+  confirmBusy = true;   // 두 번 눌리지 않게
+  ok.disabled = true;
+  cancel.disabled = true;
+  msg.textContent = '';
+  try {
+    await onConfirm();
+    confirmBusy = false;
+    closeConfirmModal();
+  } catch (e) {
+    confirmBusy = false;
+    msg.textContent = (e && e.message) || '처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.';
+    ok.disabled = false;
+    cancel.disabled = false;
+    ok.focus();
+  }
+}
+
+// 로그아웃 — 실제 로그아웃(POST /api/logout)은 예전과 같음
+function openLogoutModal() {
+  openConfirmModal({
+    icon: 'logout',
+    title: '로그아웃 하시겠습니까?',
+    desc: '다시 로그인하기 전까지는 리뷰를 남길 수 없어요.',
+    confirmLabel: '로그아웃',
+    onConfirm: async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      currentUserId = null;   // 내 리뷰 표시 · 고치던 글도 함께 정리
+      editingReviewId = null;
+      editDraft = null;
+      renderAuth();
+      // 상세 화면을 보던 중이었다면 리뷰 쓰기 칸은 로그인 안내로, 리뷰 카드는 수정 · 삭제 버튼 없이 다시 그림
+      if (selectedId !== null) {
+        renderReviewForm(selectedId);
+        renderReviews();
+      }
+    },
+  });
+}
+
 // 로그인 영역 — /api/me 결과로 버튼 또는 닉네임을 그림
 async function renderAuth() {
   const box = document.getElementById('auth');
@@ -1167,17 +1613,20 @@ async function renderAuth() {
       img.src = user.profileImage;
       img.hidden = false;
     }
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      await fetch('/api/logout', { method: 'POST' });
-      renderAuth();
-    });
+    document.getElementById('logoutBtn').addEventListener('click', openLogoutModal);   // 바로 로그아웃하지 않고 확인부터
   } catch (e) {
     box.innerHTML = '';
   }
 }
 
 renderAuth();
-load().then(showLoginErrorFromURL);   // 목록을 그린 뒤, 로그인 실패로 돌아온 경우에만 오류 화면으로 덮음
+load().then(() => {
+  if (placeIdFromHash() !== null) route();   // 주소에 공간 번호가 있으면(새로고침 · 공유받은 링크) 그 공간을 바로 열음
+  showLoginErrorFromURL();                   // 로그인 실패로 돌아온 경우에만 오류 화면으로 덮음
+}).finally(() => {
+  // 처음부터 숨겨 둔 메인 표시를 지움. (없는 공간 번호처럼 목록을 보여 줘야 하는 경우에는 이때부터 목록이 보임)
+  document.documentElement.classList.remove('boot-detail');
+});
 </script>
 </body>
 </html>
