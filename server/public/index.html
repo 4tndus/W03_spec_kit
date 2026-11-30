@@ -4,73 +4,451 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>캠퍼스 공간 리뷰</title>
+<!-- 폰트: SUIT(가변) · 아이콘: Material Symbols -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, 'Noto Sans KR', sans-serif;
-         margin: 0; background: #f7f7f9; color: #1c1c22; }
-  header { background: #fff; border-bottom: 1px solid #e5e5ea; padding: 18px 20px; }
-  h1 { margin: 0; font-size: 20px; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-  input, select, button { font: inherit; padding: 8px 12px; border: 1px solid #d5d5dd;
-                          border-radius: 8px; background: #fff; }
-  button { cursor: pointer; }
-  .count { color: #6b6b76; font-size: 14px; margin-bottom: 10px; }
-  ul { list-style: none; padding: 0; margin: 0; display: grid;
-       grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-  li { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; overflow: hidden; }
-  .thumb { width: 100%; height: 140px; object-fit: cover; display: block; background: #ececed; }
-  .noimg { width: 100%; height: 140px; background: #ececed; display: flex;
-           align-items: center; justify-content: center; color: #a0a0aa; font-size: 13px; }
-  .body { padding: 12px 14px; }
-  .name { font-weight: 700; font-size: 15px; margin: 0 0 4px; }
-  .meta { color: #6b6b76; font-size: 13px; margin: 0 0 8px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
-  .tag { font-size: 12px; background: #f0f0f4; border-radius: 999px; padding: 2px 9px; color: #4a4a55; }
-  .state { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px;
-           padding: 48px 20px; text-align: center; color: #6b6b76; }
-  .state strong { display: block; color: #1c1c22; font-size: 16px; margin-bottom: 6px; }
+  /* ── 디자인 토큰 (DESIGN.md 부록 그대로) ───────────────── */
+  :root {
+    /* Font — SUIT 가변 폰트는 'SUIT Variable' 이라는 이름으로 불러와져 앞에 추가 */
+    --font-family: 'SUIT Variable', 'SUIT', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+    --letter-spacing: -0.011em;
 
-  /* 상세 화면 */
-  .detail .photo { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; display: block; margin: 12px 0; }
-  .detail .noimg { height: 220px; border-radius: 12px; margin: 12px 0; }
-  .card { background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-  .card h2 { margin: 0 0 2px; font-size: 22px; }
-  .card h3 { margin: 0 0 10px; font-size: 15px; }
+    /* GrayScale */
+    --white: #FAFAFA;
+    --gray-50: #F6F6F9;
+    --gray-100: #ECECEE;
+    --gray-200: #DDDEE0;
+    --gray-300: #AAACB2;
+    --gray-400: #95969B;
+    --gray-500: #7A7D82;
+    --gray-600: #6F7176;
+    --gray-700: #57585C;
+    --gray-800: #434448;
+    --gray-850: #333537;
+    --gray-900: #29292C;
+    --gray-950: #1B1B1B;
+    --black: #0E0E0E;
+
+    /* Transparency */
+    --white-25: rgba(255, 255, 255, 0.25);
+    --white-50: rgba(255, 255, 255, 0.5);
+    --white-75: rgba(255, 255, 255, 0.75);
+    --black-5: rgba(14, 14, 14, 0.05);
+    --black-25: rgba(14, 14, 14, 0.25);
+    --black-50: rgba(14, 14, 14, 0.5);
+    --black-75: rgba(14, 14, 14, 0.75);
+
+    /* Point */
+    --sungshin-violet: #582F82;
+    --sungshin-violet-bright: #6B6EB3;
+
+    /* Radius */
+    --radius-xsmall: 4px;
+    --radius-small: 8px;
+    --radius-medium-1: 12px;
+    --radius-medium-2: 16px;
+    --radius-large: 24px;
+    --radius-xlarge-1: 32px;
+    --radius-xlarge-2: 48px;
+    --radius-round: 99999px;
+
+    /* Gap */
+    --gap-1: 2px;
+    --gap-2: 4px;
+    --gap-3: 8px;
+    --gap-4: 12px;
+    --gap-5: 16px;
+    --gap-6: 20px;
+    --gap-7: 24px;
+    --gap-8: 32px;
+    --gap-9: 40px;
+    --gap-10: 48px;
+    --gap-11: 64px;
+    --gap-12: 80px;
+
+    /* Padding */
+    --padding-1: 2px;
+    --padding-2: 4px;
+    --padding-3: 8px;
+    --padding-4: 10px;
+    --padding-5: 12px;
+    --padding-6: 16px;
+    --padding-7: 20px;
+    --padding-8: 24px;
+    --padding-9: 32px;
+    --padding-10: 40px;
+
+    /* 이 화면에서만 쓰는 보조 값 (DESIGN.md 토큰에 없는 것) */
+    --surface-card: #FFFFFF;
+    --error: #BA1A1A;
+    --focus-ring: rgba(88, 47, 130, 0.12);
+    --violet-tint: rgba(88, 47, 130, 0.07);
+    --shadow-hover: 0 8px 24px -4px var(--black-5);
+    --header-h: 64px;
+  }
+
+  /* ── 기본 ─────────────────────────────────────────────── */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--white); color: var(--gray-950);
+         font: 400 14px/1.5 var(--font-family); letter-spacing: var(--letter-spacing); }   /* B02_R */
+  button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--padding-8); }
+  .material-symbols-outlined { font-size: 20px; line-height: 1; vertical-align: middle; user-select: none; }
+  .icon-fill { font-variation-settings: 'FILL' 1; }
+  /* 상세 화면에서는 목록용 영역(소개 · 필터 바)을 숨김 */
+  body.is-detail .list-only { display: none; }
+
+  /* 버튼 (기본 = 보조 버튼) */
+  button { display: inline-flex; align-items: center; justify-content: center; gap: var(--gap-3);
+           height: 40px; padding: 0 var(--padding-6); cursor: pointer;
+           border: 1px solid var(--gray-200); border-radius: var(--radius-medium-1);
+           background: var(--surface-card); color: var(--gray-900);
+           transition: background .2s, border-color .2s, color .2s; }
+  button:hover { background: var(--gray-50); border-color: var(--gray-300); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  /* ── 헤더 ─────────────────────────────────────────────── */
+  .site-header { position: sticky; top: 0; z-index: 50; height: var(--header-h);
+                 background: var(--white-75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+                 border-bottom: 1px solid var(--gray-100); }
+  .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-5); }
+  .brand { display: flex; align-items: center; gap: var(--gap-3);
+           font: 700 18px/1.4 var(--font-family); }                                        /* T03_B */
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sungshin-violet); }
+
+  /* ── 소개 영역 + 평점 TOP 3 ─────────────────────────────── */
+  .hero { background: var(--surface-card); padding: var(--padding-10) 0; }
+  .hero-eyebrow { margin: 0 0 var(--gap-3); color: var(--sungshin-violet);
+                  font: 500 12px/1.5 var(--font-family); text-transform: uppercase; }      /* C01_M */
+  .hero h2 { margin: 0 0 var(--gap-9); font: 700 24px/1.4 var(--font-family); color: var(--black); }  /* T01_B */
+  .hero h2 span { display: block; color: var(--gray-600); font-weight: 400; }
+  .showcase-head { display: flex; align-items: center; gap: var(--gap-4); margin-bottom: var(--gap-5);
+                   color: var(--gray-500); font: 500 12px/1.5 var(--font-family); }        /* C01_M */
+  .showcase-head .line { width: 48px; height: 1px; background: var(--gray-200); }
+  .showcase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-7); }
+  .spot { position: relative; height: 320px; border-radius: var(--radius-medium-2); overflow: hidden;
+          background: var(--gray-200); cursor: pointer; transition: transform .4s, box-shadow .4s; }
+  .spot:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .spot-media { position: absolute; inset: 0; }
+  .spot-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s; }
+  .spot:hover .spot-media img { transform: scale(1.03); }
+  .spot::after { content: ''; position: absolute; inset: 0; z-index: 1;
+                 background: linear-gradient(to top, var(--black-75), var(--black-25) 50%, transparent); }
+  .spot-rank { position: absolute; top: var(--gap-5); left: var(--gap-5); z-index: 2;
+               padding: var(--padding-2) var(--padding-5); border-radius: var(--radius-round);
+               background: var(--sungshin-violet); color: var(--white); font: 500 12px/1.5 var(--font-family); }
+  .spot-body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+               padding: var(--padding-8); color: var(--white); }
+  .spot-cat { display: block; margin-bottom: var(--gap-2); color: var(--white-75);
+              font: 500 12px/1.5 var(--font-family); }
+  .spot-name { margin: 0 0 var(--gap-3); font: 600 20px/1.4 var(--font-family); }           /* T02_SB */
+  .spot-meta { display: flex; align-items: center; gap: var(--gap-2); color: var(--white-75);
+               font: 400 14px/1.5 var(--font-family); }                                    /* B02_R */
+  .spot-meta strong { color: var(--white); font-weight: 700; }
+
+  /* ── 필터 바 (검색 · 정렬 · 혼밥) ───────────────────────── */
+  .dock { position: sticky; top: var(--header-h); z-index: 40; background: var(--white-75);
+          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+          border-bottom: 1px solid var(--gray-100); }
+  .dock-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-5);
+                padding-top: var(--padding-6); padding-bottom: var(--padding-6); }
+  .search-field { position: relative; flex: 1 1 240px; min-width: 200px; }
+  .search-field .material-symbols-outlined { position: absolute; left: 14px; top: 50%;
+                                             transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+  .search-field input { width: 100%; height: 48px; padding: 0 var(--padding-6) 0 44px;
+                        border: 1px solid var(--gray-200); border-radius: var(--radius-medium-1);
+                        background: var(--surface-card); color: var(--black); }
+  input::placeholder, textarea::placeholder { color: var(--gray-400); }
+  .search-field input:focus, .card textarea:focus {
+    outline: none; border-color: var(--sungshin-violet); box-shadow: 0 0 0 3px var(--focus-ring); }
+
+  .segmented { display: inline-flex; gap: var(--gap-2); padding: var(--padding-2);
+               background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-1); }
+  .segmented button { height: 40px; padding: 0 var(--padding-6); border: 0; background: transparent;
+                      border-radius: var(--radius-small); color: var(--gray-600); }
+  .segmented button:hover { background: transparent; color: var(--black); }
+  .segmented button.active { background: var(--surface-card); color: var(--black); font-weight: 600;
+                             box-shadow: 0 1px 2px var(--black-5); }
+
+  .switch { position: relative; display: inline-flex; align-items: center; gap: var(--gap-4);
+            height: 48px; padding: 0 var(--padding-6); cursor: pointer; user-select: none;
+            background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-1); }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track { position: relative; width: 40px; height: 24px; border-radius: var(--radius-round);
+                   background: var(--gray-300); transition: background .2s; }
+  .switch .track::after { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px;
+                          border-radius: 50%; background: var(--white); transition: transform .2s; }
+  .switch input:checked + .track { background: var(--sungshin-violet); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--sungshin-violet-bright); outline-offset: 2px; }
+  .switch .label { display: inline-flex; align-items: center; gap: var(--gap-2); color: var(--gray-700);
+                   font-weight: 600; }
+  .switch input:checked ~ .label { color: var(--sungshin-violet); }
+
+  /* ── 목록 ─────────────────────────────────────────────── */
+  .page { padding-top: var(--padding-9); padding-bottom: var(--padding-10); }
+  .count { display: inline-flex; align-items: center; margin: 0 0 var(--gap-5);
+           padding: var(--padding-2) var(--padding-5); border-radius: var(--radius-round);
+           background: var(--gray-100); color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }  /* C01_M */
+  .place-list { list-style: none; padding: 0; margin: 0; display: grid;
+                grid-template-columns: repeat(4, 1fr); gap: var(--gap-6); }
+  .place-list > li { display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
+                     background: var(--surface-card); border: 1px solid var(--gray-100);
+                     border-radius: var(--radius-medium-2); transition: transform .3s, box-shadow .3s; }
+  .place-list > li:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .thumb-wrap { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--gray-100); }
+  .thumb { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+  .place-list > li:hover .thumb { transform: scale(1.03); }
+  .noimg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+           background: var(--gray-100); color: var(--gray-400); font: 400 14px/1.5 var(--font-family); }
+  .solo-badge { position: absolute; top: var(--gap-4); right: var(--gap-4); display: inline-flex; align-items: center;
+                gap: var(--gap-2); padding: var(--padding-2) var(--padding-5); border-radius: var(--radius-round);
+                background: var(--sungshin-violet); color: var(--white); font: 500 12px/1.5 var(--font-family); }
+  .solo-badge .material-symbols-outlined { font-size: 14px; }
+  .body { display: flex; flex-direction: column; flex: 1; padding: var(--padding-6); }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-3);
+               margin-bottom: var(--gap-2); }
+  .name { margin: 0; font: 600 16px/1.5 var(--font-family); color: var(--black); }         /* B01_SB */
+  .place-list > li:hover .name { color: var(--sungshin-violet); }
+  .rate { display: inline-flex; align-items: center; gap: var(--gap-2); flex-shrink: 0;
+          color: var(--sungshin-violet); }
+  .rate strong { color: var(--black); font: 700 16px/1.5 var(--font-family); }             /* B01_B */
+  .caption { margin: 0 0 var(--gap-5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+             color: var(--gray-500); font: 400 12px/1.5 var(--font-family); }              /* C01_R */
+  .tags { display: flex; flex-wrap: wrap; gap: var(--gap-3); }
+  .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--padding-5);
+         border-radius: var(--radius-round); background: var(--gray-50); border: 1px solid var(--gray-100);
+         color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }                  /* C01_M */
+  .tag.accent { background: var(--sungshin-violet); border-color: transparent; color: var(--white); }
+  /* 카드 아래줄: 왼쪽 태그(작은 글씨) · 오른쪽 리뷰 수 */
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-3);
+               margin-top: auto; padding-top: var(--padding-5); border-top: 1px solid var(--gray-100); }
+  .foot-tags { display: flex; flex-wrap: wrap; gap: var(--gap-1) var(--gap-4); min-width: 0;
+               color: var(--gray-500); font: 400 12px/1.5 var(--font-family); }            /* C01_R */
+  .foot-link { display: inline-flex; align-items: center; flex-shrink: 0; margin-left: auto;
+               color: var(--sungshin-violet); font: 600 14px/1.5 var(--font-family); }     /* B02_SB */
+  .foot-link .material-symbols-outlined { font-size: 18px; }
+
+  /* AI 한 줄 소개 (목록 카드 · 쇼케이스 · 상세 공통) */
+  .summary { display: flex; align-items: flex-start; gap: var(--gap-2); margin: 0 0 var(--gap-4);
+             color: var(--gray-700); font: 400 14px/1.5 var(--font-family); }              /* B02_R */
+  .summary .material-symbols-outlined { flex-shrink: 0; margin-top: 2px; font-size: 14px;
+                                        color: var(--sungshin-violet); }
+  .summary span:last-child { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;
+                             overflow: hidden; }
+  .summary.empty { color: var(--gray-400); }
+  /* 목록 카드: 옅은 말풍선 칸 안에 (최대 3줄) */
+  .place-list .summary { margin: 0 0 var(--gap-5); padding: var(--padding-5); gap: var(--gap-3);
+                         border-radius: var(--radius-medium-1); background: var(--gray-50); color: var(--gray-800); }
+  .place-list .summary .material-symbols-outlined { font-size: 16px; margin-top: 3px; }
+  .place-list .summary span:last-child { -webkit-line-clamp: 3; line-clamp: 3; }
+  /* 쇼케이스 카드: 1줄에서 …으로 끊음 */
+  .spot .summary { margin: 0 0 var(--gap-3); color: var(--white-75); }
+  .spot .summary .material-symbols-outlined { color: var(--white-75); }
+  .spot .summary span:last-child { -webkit-line-clamp: 1; line-clamp: 1; }
+  .detail .summary { margin: 0; color: var(--gray-900); }
+  .detail .summary span:last-child { display: block; }
+
+  .state { background: var(--surface-card); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-2);
+           padding: var(--padding-10) var(--padding-8); text-align: center; color: var(--gray-600); }
+  .state strong { display: block; margin-bottom: var(--gap-3); color: var(--black);
+                  font: 600 18px/1.4 var(--font-family); }                                 /* T03_SB */
+
+  /* ── 상세 화면 ────────────────────────────────────────── */
+  .detail { display: flex; flex-direction: column; gap: var(--gap-7); }
+  .back-btn { align-self: flex-start; height: 40px; padding: 0 var(--padding-7) 0 var(--padding-6);
+              border-radius: var(--radius-round); border-color: var(--gray-100); font-weight: 600; }
+  .back-btn .material-symbols-outlined { color: var(--gray-500); font-size: 18px; }
+  .muted { color: var(--gray-500); font: 400 12px/1.5 var(--font-family); }                  /* C01_R */
+
+  .card { background: var(--surface-card); border: 1px solid var(--gray-100);
+          border-radius: var(--radius-medium-2); padding: var(--padding-8); }
+  .card h3 { margin: 0; font: 600 18px/1.4 var(--font-family); color: var(--black); }         /* T03_SB */
   .card p { margin: 0; }
-  .category { color: #6b6b76; font-size: 14px; margin-bottom: 12px !important; }
-  .info { display: flex; gap: 10px; font-size: 14px; margin-bottom: 6px !important; }
-  .info .label { color: #6b6b76; width: 36px; flex-shrink: 0; }
-  .detail .tags { margin-top: 12px; }
-  .review { border-top: 1px solid #ececed; padding: 12px 0; }
-  .review:first-of-type { border-top: 0; padding-top: 0; }
-  .review:last-child { padding-bottom: 0; }
-  .review-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
-  .rating { font-weight: 700; }
-  .review-date, .review-author { color: #6b6b76; font-size: 13px; }
-  .review-body { font-size: 14px; line-height: 1.5; margin-bottom: 6px !important; }
+  .card-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-3);
+                margin-bottom: var(--gap-5); }
+
+  /* 히어로: 사진 + 기본 정보 */
+  .d-hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); align-items: stretch; }
+  .d-media { border-radius: var(--radius-medium-1); overflow: hidden; background: var(--gray-100); }
+  .d-media .photo { width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+  .d-media .noimg { aspect-ratio: 16 / 10; }
+  .d-info { display: flex; flex-direction: column; gap: var(--gap-5); min-width: 0; }
+  .d-chips { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-3); }
+  .chip-cat { display: inline-flex; align-items: center; height: 28px; padding: 0 var(--padding-5);
+              border-radius: var(--radius-round); background: var(--violet-tint); color: var(--sungshin-violet);
+              font: 500 12px/1.5 var(--font-family); }                                        /* C01_M */
+  .chip-rate { display: inline-flex; align-items: center; gap: var(--gap-2); height: 28px; padding: 0 var(--padding-5);
+               border-radius: var(--radius-round); background: var(--gray-50); color: var(--gray-700);
+               font: 500 12px/1.5 var(--font-family); }
+  .chip-rate:empty { display: none; }
+  .chip-rate .material-symbols-outlined { font-size: 16px; color: var(--sungshin-violet); }
+  .chip-rate strong { color: var(--black); font-weight: 700; }
+  .d-name { margin: 0; font: 700 24px/1.4 var(--font-family); color: var(--black); }          /* T01_B */
+  .d-lines { display: flex; flex-direction: column; gap: var(--gap-3); }
+  .d-line { display: flex; align-items: center; gap: var(--gap-3); margin: 0; color: var(--gray-800); }
+  .d-line .material-symbols-outlined { flex-shrink: 0; font-size: 18px; color: var(--gray-400); }
+  .d-info .tags { margin-top: auto; }
+
+  /* 평점 + AI 요약 */
+  .d-score { display: grid; grid-template-columns: minmax(220px, auto) 1fr; gap: var(--gap-7); align-items: center; }
+  .score-box { display: flex; align-items: center; gap: var(--gap-7); padding-right: var(--gap-7);
+               border-right: 1px solid var(--gray-100); }
+  .score-num { display: flex; flex-direction: column; }
+  .score-num strong { color: var(--sungshin-violet); font: 700 24px/1.4 var(--font-family); }    /* T01_B */
+  .d-score.no-score { grid-template-columns: 1fr; }
+  .no-score .score-box { display: none; }
+  .stars { display: inline-flex; align-items: center; }
+  .stars .material-symbols-outlined { font-size: 16px; }
+  .stars .on { color: var(--sungshin-violet); }
+  .stars .off { color: var(--gray-300); }
+  .score-stars .material-symbols-outlined { font-size: 20px; }
+  .d-ai { display: flex; align-items: flex-start; gap: var(--gap-4); padding: var(--padding-6);
+          border-radius: var(--radius-medium-1); background: var(--violet-tint); }
+  .d-ai-badge { flex-shrink: 0; width: 32px; height: 32px; border-radius: var(--radius-small);
+                display: flex; align-items: center; justify-content: center;
+                background: var(--sungshin-violet); color: var(--white); }
+  .d-ai-badge .material-symbols-outlined { font-size: 18px; }
+  .d-ai-body { min-width: 0; display: flex; flex-direction: column; gap: var(--gap-2); }
+  .d-ai-title { color: var(--sungshin-violet); font: 600 14px/1.5 var(--font-family); }       /* B02_SB */
+  .d-ai-body p { margin: 0; color: var(--gray-900); }
+  .d-ai .summary .material-symbols-outlined { display: none; }   /* 위 배지에 이미 아이콘이 있음 */
+
+  /* 리뷰 + 우측 패널 */
+  .d-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--gap-8); align-items: start; }
+  .d-reviews { display: flex; flex-direction: column; gap: var(--gap-4); }
+  .d-feed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-3);
+                 padding: var(--padding-5) var(--padding-8); }
+  .d-feed-title { display: flex; align-items: center; gap: var(--gap-3); }
+  .d-feed-title .count-chip { padding: var(--padding-1) var(--padding-4); border-radius: var(--radius-round);
+                              background: var(--gray-100); color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }
+  .count-chip:empty { display: none; }
+  .mini-seg { display: inline-flex; gap: var(--gap-2); padding: var(--padding-2);
+              background: var(--gray-50); border-radius: var(--radius-round); }
+  .mini-seg[hidden] { display: none; }
+  .mini-seg button { height: 32px; padding: 0 var(--padding-5); border: 0; background: transparent;
+                     border-radius: var(--radius-round); color: var(--gray-500); font: 500 12px/1.5 var(--font-family); }
+  .mini-seg button:hover { background: transparent; color: var(--black); }
+  .mini-seg button.active { background: var(--surface-card); color: var(--black); box-shadow: 0 1px 2px var(--black-5); }
+
+  #reviews { display: flex; flex-direction: column; gap: var(--gap-4); }
+  .rv-card { background: var(--surface-card); border: 1px solid var(--gray-100);
+             border-radius: var(--radius-medium-2); padding: var(--padding-8); }
+  .rv-head { display: flex; align-items: center; gap: var(--gap-4); }
+  .avatar { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; background: var(--violet-tint);
+            color: var(--sungshin-violet); font: 700 16px/1 var(--font-family); }
+  .avatar.gone { background: var(--gray-100); color: var(--gray-500); }
+  .rv-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .rv-name { color: var(--black); font: 600 14px/1.5 var(--font-family); }                    /* B02_SB */
+  .rv-name.gone { color: var(--gray-600); }
+  .rv-rating { display: inline-flex; align-items: center; gap: var(--gap-2); }
+  .rv-rating strong { color: var(--gray-600); font: 600 12px/1.5 var(--font-family); }
+  .rv-date { flex-shrink: 0; color: var(--gray-400); font: 400 12px/1.5 var(--font-family); } /* C01_R */
+  .rv-body { margin: var(--gap-3) 0 0 calc(40px + var(--gap-4)); color: var(--gray-900); }
+  .rv-empty { margin: 0; padding: var(--padding-10) var(--padding-8); text-align: center; color: var(--gray-500);
+              background: var(--surface-card); border: 1px solid var(--gray-100); border-radius: var(--radius-medium-2); }
+
+  .d-side { display: flex; flex-direction: column; gap: var(--gap-5);
+            position: sticky; top: calc(var(--header-h) + var(--gap-5)); }
+  .dist { display: flex; flex-direction: column; gap: var(--gap-3); }
+  .dist-row { display: flex; align-items: center; gap: var(--gap-3); font: 500 12px/1.5 var(--font-family); }
+  .dist-label { width: 48px; flex-shrink: 0; color: var(--gray-700); white-space: nowrap; }
+  .dist-bar { flex: 1; height: 8px; border-radius: var(--radius-round); background: var(--gray-100); overflow: hidden; }
+  .dist-bar > div { height: 100%; border-radius: var(--radius-round); background: var(--sungshin-violet); }
+  .dist-n { width: 20px; text-align: right; color: var(--gray-900); font-weight: 600; }
+
+  .form-col { display: flex; flex-direction: column; gap: var(--gap-4); }
+  .star-pick { display: flex; flex-direction: column; gap: var(--gap-3); padding: var(--padding-6);
+               border-radius: var(--radius-medium-1); background: var(--gray-50); }
+  .star-pick-top { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-3); color: var(--gray-700);
+                   font: 500 12px/1.5 var(--font-family); }
+  .star-pick-top strong { color: var(--sungshin-violet); font: 600 14px/1.5 var(--font-family); }
+  .star-pick-row { display: flex; align-items: center; gap: var(--gap-2); }
+  .star-btn { height: auto; padding: 0; border: 0; background: transparent; border-radius: var(--radius-xsmall);
+              transition: transform .15s; }
+  .star-btn:hover { background: transparent; transform: scale(1.1); }
+  .star-btn .material-symbols-outlined { font-size: 28px; color: var(--gray-300); }
+  .star-btn.on .material-symbols-outlined { color: var(--sungshin-violet); font-variation-settings: 'FILL' 1; }
+  .field-label { color: var(--gray-700); font: 500 12px/1.5 var(--font-family); }
+  .form-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-3); }
+  .card textarea { width: 100%; padding: var(--padding-5) var(--padding-6); resize: vertical;
+                   border: 1px solid var(--gray-200); border-radius: var(--radius-medium-1);
+                   background: var(--surface-card); color: var(--black); }
+  #rv-submit { height: 48px; padding: 0 var(--padding-8); background: var(--sungshin-violet);
+               border-color: transparent; color: var(--white); font-weight: 600; }
+  #rv-submit:hover { background: var(--sungshin-violet-bright); }
+  #rv-submit .material-symbols-outlined { font-size: 18px; }
+  #rv-msg { color: var(--error); font: 400 12px/1.5 var(--font-family); }
+  #rv-msg:empty { display: none; }
+
+  /* ── 작은 화면 ────────────────────────────────────────── */
+  @media (max-width: 1024px) {
+    .place-list { grid-template-columns: repeat(3, 1fr); }
+    .d-grid { grid-template-columns: 1fr; }
+    .d-side { position: static; }
+  }
+  @media (max-width: 860px) {
+    .d-hero { grid-template-columns: 1fr; gap: var(--gap-6); }
+    .d-score { grid-template-columns: 1fr; gap: var(--gap-5); }
+    .score-box { padding-right: 0; padding-bottom: var(--gap-5); border-right: 0; border-bottom: 1px solid var(--gray-100); }
+  }
+  @media (max-width: 560px) {
+    .card, .rv-card { padding: var(--padding-6); }
+    .d-feed-head { padding: var(--padding-5) var(--padding-6); }
+    .rv-body { margin-left: 0; }
+  }
+  @media (max-width: 860px) {
+    .showcase-grid { grid-template-columns: 1fr; }
+    .spot { height: 260px; }
+  }
+  @media (max-width: 760px) {
+    .place-list { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding-left: var(--padding-6); padding-right: var(--padding-6); }   /* 위아래 여백(.page)은 건드리지 않음 */
+    .hero { padding: var(--padding-9) 0; }
+    .segmented { width: 100%; }
+    .segmented button { flex: 1; padding: 0 var(--padding-3); }
+    .switch { width: 100%; }
+  }
+  @media (max-width: 560px) {
+    .place-list { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
 
-<header><div class="wrap" style="padding:0;display:flex;align-items:center;justify-content:space-between;gap:12px">
-  <h1>캠퍼스 공간 리뷰</h1>
+<header class="site-header"><div class="wrap header-inner">
+  <div class="brand"><span class="dot"></span>캠퍼스 공간 리뷰</div>
   <div id="auth"></div>
 </div></header>
 
-<div class="wrap">
-  <div class="controls">
-    <input id="search" placeholder="공간 이름 검색…" style="flex:1;min-width:180px">
-    <select id="sort">
-      <option value="rating">평점순</option>
-      <option value="count">리뷰 많은 순</option>
-      <option value="name">이름순</option>
-    </select>
-    <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
-      <input type="checkbox" id="quiet"> 혼밥만
-    </label>
-  </div>
+<section class="hero list-only"><div class="wrap">
+  <p class="hero-eyebrow">Campus Space Review</p>
+  <h2>학교 주변 공간,<span>직접 다녀온 사람들의 리뷰로 찾아보세요</span></h2>
+  <div id="showcase"></div>
+</div></section>
 
+<div class="dock list-only"><div class="wrap dock-inner">
+  <div class="search-field">
+    <span class="material-symbols-outlined">search</span>
+    <input id="search" placeholder="공간 이름 검색…">
+  </div>
+  <div class="segmented" id="sort" role="group" aria-label="정렬">
+    <button type="button" data-sort="count" class="active" aria-pressed="true">리뷰 많은 순</button>
+    <button type="button" data-sort="rating" aria-pressed="false">평점순</button>
+    <button type="button" data-sort="name" aria-pressed="false">이름순</button>
+  </div>
+  <label class="switch">
+    <input type="checkbox" id="quiet">
+    <span class="track"></span>
+    <span class="label"><span class="material-symbols-outlined">restaurant</span>혼밥만</span>
+  </label>
+</div></div>
+
+<div class="wrap page">
   <div id="app"></div>
 </div>
 
@@ -92,13 +470,18 @@ let state = {
   users: [],
   keyword: '',
   onlyQuiet: false,
-  sortBy: 'rating',
+  sortBy: 'count',   // 처음에는 리뷰 많은 순 (쇼케이스가 평점 TOP 3 이라 겹치지 않게)
 };
 
 const app = document.getElementById('app');
 
 // 지금 상세로 보고 있는 공간의 id (목록을 보는 중이면 null)
 let selectedId = null;
+
+// 상세 화면에서만 쓰는 값 (state 와 별개) — 받아 둔 리뷰와 리뷰 정렬 방식
+let loadedReviews = [];
+let reviewSort = 'latest';   // 'latest' = 서버가 준 순서(최신순) | 'high' = 별점 높은순
+const RATING_LABEL = { 1: '많이 아쉬워요', 2: '조금 아쉬워요', 3: '보통이에요', 4: '만족스러워요', 5: '아주 만족해요' };
 
 /* ── 데이터 불러오기 ─────────────────────────────────────── */
 async function load() {
@@ -150,6 +533,19 @@ function stateOf(visible) {
  return 'list';
 }
 
+/* ── AI 한 줄 소개 ───────────────────────────────────────
+   summary 가 있으면 그 문장, 없는데 리뷰도 0개면 "아직 리뷰가 없습니다."
+   리뷰는 있는데 요약만 아직 없으면(만드는 중 · 실패) 아무것도 그리지 않음 → ''.
+   AI 가 쓴 글이라 innerHTML 에 넣기 전에 특수문자를 바꿈.            */
+function summaryHTML(place) {
+  const summary = place.summary;
+  if (summary !== null && summary !== undefined) {
+    return `<p class="summary"><span class="material-symbols-outlined icon-fill">auto_awesome</span><span>${esc(summary)}</span></p>`;
+  }
+  if (statsOf(place).count === 0) return `<p class="summary empty"><span>아직 리뷰가 없습니다.</span></p>`;
+  return '';
+}
+
 /* ── 카드 한 장 ─────────────────────────────────────────
    TODO(W9): photo 가 null 인 공간이 있습니다. 깨진 이미지가 뜨지 않게.
              avg 가 null 이면 "아직 리뷰가 없어요" 로.            */
@@ -157,15 +553,58 @@ function cardHTML(place) {
   const { count, avg } = statsOf(place);
   return `
     <li onclick="showDetail(${place.id})">
-      ${place.photo
-        ? `<img class="thumb" src="${place.photo}" alt="${place.name}">`
-        : `<div class="noimg">이미지 준비 중</div>`}
+      <div class="thumb-wrap">
+        ${place.photo
+          ? `<img class="thumb" src="${place.photo}" alt="${place.name}">`
+          : `<div class="noimg">이미지 준비 중</div>`}
+        ${place.tags.includes('혼밥') ? `<span class="solo-badge"><span class="material-symbols-outlined">restaurant</span>혼밥</span>` : ''}
+      </div>
       <div class="body">
-        <p class="name">${place.name}</p>
-        <p class="meta">${avg === null ? '아직 리뷰가 없어요' : `평점 ${avg.toFixed(1)} · 리뷰 ${count}개`}</p>
-        <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="card-head">
+          <p class="name">${place.name}</p>
+          ${avg === null
+            ? ''   // 리뷰가 없을 때의 안내는 아래 한 줄 소개 자리(summaryHTML)에서 한 번만 보여 줌
+            : `<span class="rate"><span class="material-symbols-outlined icon-fill">star</span><strong>${avg.toFixed(1)}</strong></span>`}
+        </div>
+        <p class="caption">${place.category} · ${place.address}</p>
+        ${summaryHTML(place)}
+        <div class="card-foot">
+          <span class="foot-tags">${place.tags.filter(t => t !== '혼밥').map(t => `<span>#${t}</span>`).join('')}</span>
+          <span class="foot-link">리뷰 ${count}개<span class="material-symbols-outlined">chevron_right</span></span>
+        </div>
       </div>
     </li>`;
+}
+
+/* ── 상세 화면 보조 ─────────────────────────────────────── */
+// 글자를 화면에 넣기 전에 특수문자를 바꿈 (리뷰 · 닉네임에 HTML 이 들어 있어도 글자 그대로 보이게)
+function esc(v) {
+  return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// 별 5개. value 가 4.7 이면 별 4개 + 반쪽 1개
+function starsHTML(value) {
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    if (value >= i - 0.25) html += `<span class="material-symbols-outlined icon-fill on">star</span>`;
+    else if (value >= i - 0.75) html += `<span class="material-symbols-outlined icon-fill on">star_half</span>`;
+    else html += `<span class="material-symbols-outlined off">star</span>`;
+  }
+  return html;
+}
+
+// 위쪽 별점 칩 · 평점 칸. avg 가 null 이면 "아직 리뷰가 없어요"
+function fillScore(count, avg) {
+  const rate = document.getElementById('d-rate');
+  const score = document.getElementById('d-score');
+  if (!rate || !score) return;
+  rate.innerHTML = avg === null ? ''
+    : `<span class="material-symbols-outlined icon-fill">star</span><strong>${avg.toFixed(1)}</strong><span>(${count})</span>`;
+  score.parentElement.classList.toggle('no-score', avg === null);   // 리뷰가 없으면 평점 칸을 숨김 (안내는 아래 리뷰 칸 · AI 요약에 한 번씩 있음)
+  score.innerHTML = avg === null
+    ? ''
+    : `<div class="score-num"><strong>${avg.toFixed(1)}</strong><span class="muted">총 ${count}개 리뷰 기준</span></div>
+       <div class="stars score-stars">${starsHTML(avg)}</div>`;
 }
 
 /* ── 상세 보기 ──────────────────────────────────────────── */
@@ -173,42 +612,81 @@ function showDetail(id) {
   const place = state.places.find(p => p.id === id);
   if (!place) return;
   selectedId = id;
+  loadedReviews = [];
+  reviewSort = 'latest';
   history.pushState({ detail: id }, ''); // 시스템 뒤로가기가 목록으로 오도록 히스토리 한 칸 추가
-  document.querySelector('.controls').style.display = 'none';
+  document.body.classList.add('is-detail');   // 소개 · 필터 바 숨김 (.list-only)
+  window.scrollTo(0, 0);
   const photo = place.photo
-    ? `<img class="photo" src="${place.photo}" alt="${place.name}">`
+    ? `<img class="photo" src="${esc(place.photo)}" alt="${esc(place.name)}">`
     : `<div class="noimg">아직 등록된 사진이 없어요</div>`;
   app.innerHTML = `
     <div class="detail">
-      <button onclick="history.back()">← 목록</button>
-      ${photo}
-      <div class="card">
-        <h2>${place.name}</h2>
-        <p class="category">${place.category}</p>
-        <p class="info"><span class="label">주소</span><span>${place.address}</span></p>
-        <p class="info"><span class="label">시간</span><span>${place.hours ?? '아직 등록된 시간이 없어요'}</span></p>
-        <div class="tags">${place.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-      </div>
-      <div class="card">
-        <h3>AI 요약</h3>
-        <div id="summary"><button onclick="requestSummary(${id})">요약 보기</button></div>
-      </div>
-      <div class="card">
-        <h3>리뷰 쓰기</h3>
-        <div id="review-form"><p>확인 중…</p></div>
-      </div>
-      <div class="card">
-        <h3 id="reviews-title">리뷰</h3>
-        <div id="reviews"><p>리뷰 불러오는 중…</p></div>
+      <button class="back-btn" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span>목록으로 돌아가기</button>
+
+      <section class="card d-hero">
+        <div class="d-media">${photo}</div>
+        <div class="d-info">
+          <div class="d-chips">
+            <span class="chip-cat">${esc(place.category)}</span>
+            <span class="chip-rate" id="d-rate"></span>
+          </div>
+          <h2 class="d-name">${esc(place.name)}</h2>
+          <div class="d-lines">
+            <p class="d-line"><span class="material-symbols-outlined">location_on</span><span>${esc(place.address)}</span></p>
+            <p class="d-line"><span class="material-symbols-outlined">schedule</span><span>${place.hours === null || place.hours === undefined ? '아직 등록된 시간이 없어요' : esc(place.hours)}</span></p>
+          </div>
+          <div class="tags">${place.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
+        </div>
+      </section>
+
+      <section class="card d-score">
+        <div class="score-box" id="d-score"></div>
+        <div class="d-ai">
+          <span class="d-ai-badge"><span class="material-symbols-outlined icon-fill">auto_awesome</span></span>
+          <div class="d-ai-body">
+            <span class="d-ai-title">AI 공간 요약</span>
+            <div id="summary">${summaryHTML(place) || `<button onclick="requestSummary(${id})">요약 보기</button>`}</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="d-grid">
+        <section class="d-reviews">
+          <div class="card d-feed-head">
+            <div class="d-feed-title">
+              <h3 id="reviews-title">리뷰</h3>
+              <span class="count-chip" id="reviews-count"></span>
+            </div>
+            <div class="mini-seg" id="rv-sort" role="group" aria-label="리뷰 정렬" hidden>
+              <button type="button" data-rv-sort="latest" class="active" aria-pressed="true" onclick="setReviewSort('latest')">최신순</button>
+              <button type="button" data-rv-sort="high" aria-pressed="false" onclick="setReviewSort('high')">별점 높은순</button>
+            </div>
+          </div>
+          <div id="reviews"><p class="rv-empty">리뷰 불러오는 중…</p></div>
+        </section>
+
+        <aside class="d-side">
+          <section class="card" id="d-stats">
+            <div class="card-title"><h3>리뷰 만족도 통계</h3></div>
+            <p class="muted">불러오는 중…</p>
+          </section>
+          <section class="card">
+            <div class="card-title"><h3>리뷰 쓰기</h3></div>
+            <div id="review-form"><p>확인 중…</p></div>
+          </section>
+        </aside>
       </div>
     </div>`;
 
+  fillScore(statsOf(place).count, statsOf(place).avg);   // 리뷰를 받아 오기 전에는 목록에서 가져온 값으로
   renderReviewForm(id);
   loadReviews(id);
 }
 
 /* ── 리뷰 쓰기 폼 ─────────────────────────────────────────
-   로그인 여부는 /api/me 로 확인. userId 는 보내지 않음(서버가 세션에서 꺼냄) */
+   로그인 여부는 /api/me 로 확인. userId 는 보내지 않음(서버가 세션에서 꺼냄)
+   별은 눌러서 고르고, 고른 값은 숨은 입력 #rv-rating 에 담김 (submitReview 가 거기서 읽음) */
 async function renderReviewForm(id) {
   const box = document.getElementById('review-form');
   let user = null;
@@ -224,20 +702,32 @@ async function renderReviewForm(id) {
     return;
   }
   box.innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <select id="rv-rating" aria-label="평점">
-        <option value="5">★ 5</option><option value="4">★ 4</option>
-        <option value="3">★ 3</option><option value="2">★ 2</option>
-        <option value="1">★ 1</option>
-      </select>
-      <textarea id="rv-content" rows="3" placeholder="내용을 써 주세요"
-        style="font:inherit;padding:8px 12px;border:1px solid #d5d5dd;border-radius:8px"></textarea>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button id="rv-submit">남기기</button>
-        <span id="rv-msg" style="font-size:13px;color:#c0392b"></span>
+    <div class="form-col">
+      <div class="star-pick">
+        <div class="star-pick-top"><span>별점 선택</span><strong id="rv-rating-label"></strong></div>
+        <div class="star-pick-row" role="group" aria-label="별점">
+          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn" data-score="${n}" aria-label="${n}점" onclick="setFormRating(${n})"><span class="material-symbols-outlined">star</span></button>`).join('')}
+        </div>
+        <input type="hidden" id="rv-rating" value="5">
+      </div>
+      <label class="field-label" for="rv-content">상세 후기</label>
+      <textarea id="rv-content" rows="4" placeholder="내용을 써 주세요"></textarea>
+      <div class="form-actions">
+        <button id="rv-submit">남기기<span class="material-symbols-outlined">send</span></button>
+        <span id="rv-msg"></span>
       </div>
     </div>`;
+  setFormRating(5);
   document.getElementById('rv-submit').addEventListener('click', () => submitReview(id));
+}
+
+// 별 n 개를 고름 — 별 색 · 안내 문구 · 숨은 입력 값을 같이 바꿈
+function setFormRating(n) {
+  const input = document.getElementById('rv-rating');
+  if (!input) return;
+  input.value = String(n);
+  document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.score) <= n));
+  document.getElementById('rv-rating-label').textContent = `${n}점 · ${RATING_LABEL[n]}`;
 }
 
 /* ── 리뷰 남기기 ────────────────────────────────────────── */
@@ -289,25 +779,85 @@ function loadReviews(id) {
     })
     .then(detail => {
       if (selectedId !== id) return; // 그 사이 목록으로 돌아갔거나 다른 공간으로 갔으면 그리지 않음
-      if (detail.reviews.length > 0) {
-        document.getElementById('reviews-title').textContent = `리뷰 (${detail.reviews.length}개)`;
-      }
-      document.getElementById('reviews').innerHTML = detail.reviews.length === 0
-        ? `<p>아직 리뷰가 없어요</p>`
-        : detail.reviews.map(r => `
-          <div class="review">
-            <div class="review-head">
-              <span class="rating">★ ${r.rating}</span>
-              <span class="review-date">${r.createdAt}</span>
-            </div>
-            <p class="review-body">${r.content}</p>
-            <p class="review-author">${r.nickname ?? '탈퇴한 사용자'}</p>
-          </div>`).join('');
+      loadedReviews = detail.reviews;
+      renderReviews();
+      // 방금 받은 리뷰로 평점도 다시 계산 (리뷰가 0개면 avg 는 null)
+      const n = loadedReviews.length;
+      fillScore(n, n === 0 ? null : loadedReviews.reduce((sum, r) => sum + Number(r.rating), 0) / n);
     })
     .catch(() => {
       if (selectedId !== id) return;
-      document.getElementById('reviews').innerHTML = `<p>리뷰를 불러오지 못했어요</p>`;
+      document.getElementById('reviews').innerHTML = `<p class="rv-empty">리뷰를 불러오지 못했어요</p>`;
     });
+}
+
+// 리뷰 정렬 바꾸기 — loadedReviews 원본은 그대로 두고 복사본만 정렬
+function setReviewSort(mode) {
+  reviewSort = mode;
+  renderReviews();
+}
+
+// 리뷰 목록 · 개수 · 정렬 버튼 · 별점 통계를 loadedReviews 로 다시 그림
+function renderReviews() {
+  const n = loadedReviews.length;
+  // 서버가 최신순으로 줌. 별점순은 같은 점수끼리 그 순서(최신순)를 유지
+  const list = reviewSort === 'high'
+    ? [...loadedReviews].sort((a, b) => Number(b.rating) - Number(a.rating))
+    : loadedReviews;
+
+  document.getElementById('reviews-count').textContent = n > 0 ? `${n}개` : '';
+  const sortBox = document.getElementById('rv-sort');
+  sortBox.hidden = n < 2;   // 리뷰가 1개 이하면 정렬이 의미 없음
+  sortBox.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.rvSort === reviewSort;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('reviews').innerHTML = n === 0
+    ? `<p class="rv-empty">아직 리뷰가 없어요</p>`
+    : list.map(reviewHTML).join('');
+  const stats = document.getElementById('d-stats');
+  stats.innerHTML = statsHTML();
+  stats.hidden = n === 0;   // 리뷰가 없으면 통계 카드를 숨김
+}
+
+// 리뷰 한 장. nickname 이 null 이면 "탈퇴한 사용자"
+function reviewHTML(r) {
+  const gone = r.nickname === null || r.nickname === undefined;
+  const rating = Number(r.rating);
+  const avatar = gone
+    ? `<span class="avatar gone"><span class="material-symbols-outlined">person_off</span></span>`
+    : `<span class="avatar">${esc(Array.from(String(r.nickname))[0] ?? '')}</span>`;
+  return `
+    <article class="rv-card">
+      <div class="rv-head">
+        ${avatar}
+        <div class="rv-who">
+          <span class="rv-name${gone ? ' gone' : ''}">${gone ? '탈퇴한 사용자' : esc(r.nickname)}</span>
+          <span class="rv-rating"><span class="stars">${starsHTML(rating)}</span><strong>${rating.toFixed(1)}</strong></span>
+        </div>
+        <time class="rv-date">${esc(r.createdAt)}</time>
+      </div>
+      <p class="rv-body">${esc(r.content)}</p>
+    </article>`;
+}
+
+// 우측 패널 '리뷰 만족도 통계' — 5점 · 4점 · 3점 이하 개수 (받아 둔 리뷰를 세기만 함)
+function statsHTML() {
+  const total = loadedReviews.length;
+  const head = `<div class="card-title"><h3>리뷰 만족도 통계</h3><span class="muted">총 ${total}개 기준</span></div>`;
+  if (total === 0) return head;   // 리뷰가 0개면 renderReviews 가 이 카드를 숨김
+  const rows = [
+    ['5점', loadedReviews.filter(r => Number(r.rating) === 5).length],
+    ['4점', loadedReviews.filter(r => Number(r.rating) === 4).length],
+    ['3점 이하', loadedReviews.filter(r => Number(r.rating) <= 3).length],
+  ];
+  return head + `<div class="dist">${rows.map(([label, n]) => `
+    <div class="dist-row">
+      <span class="dist-label">${label}</span>
+      <div class="dist-bar"><div style="width:${(n / total * 100).toFixed(1)}%"></div></div>
+      <span class="dist-n">${n}</span>
+    </div>`).join('')}</div>`;
 }
 
 /* ── 리뷰 요약 (버튼을 누를 때만 서버에 요청) ───────────────
@@ -343,12 +893,45 @@ function requestSummary(id) {
 /* ── 목록으로 돌아가기 ──────────────────────────────────── */
 function showList() {
   selectedId = null;
-  document.querySelector('.controls').style.display = '';
+  document.body.classList.remove('is-detail');
   render();
+}
+
+/* ── 평점 TOP 3 ─────────────────────────────────────────
+   리뷰가 있는(avg 가 null 이 아닌) 공간만, 평점 높은 순 → 같으면 리뷰 많은 순.
+   filter 가 새 배열을 만들므로 원본 state.places 는 그대로. 보여 줄 게 없으면 영역을 비움. */
+function renderShowcase() {
+  const top = state.places
+    .filter(p => statsOf(p).avg !== null)
+    .sort((a, b) => (b.avg - a.avg) || (b.count - a.count))
+    .slice(0, 3);
+  document.getElementById('showcase').innerHTML = top.length === 0 ? '' : `
+    <div class="showcase-head"><span>평점 TOP ${top.length}</span><span class="line"></span></div>
+    <div class="showcase-grid">
+      ${top.map((p, i) => `
+        <div class="spot" onclick="showDetail(${p.id})">
+          <div class="spot-media">
+            ${p.photo
+              ? `<img src="${p.photo}" alt="${p.name}">`
+              : `<div class="noimg">이미지 준비 중</div>`}
+          </div>
+          <span class="spot-rank">TOP ${i + 1}</span>
+          <div class="spot-body">
+            <span class="spot-cat">${p.category}</span>
+            <h3 class="spot-name">${p.name}</h3>
+            ${summaryHTML(p)}
+            <div class="spot-meta">
+              <span class="material-symbols-outlined icon-fill">star</span>
+              <strong>${p.avg.toFixed(1)}</strong><span>· 리뷰 ${p.count}개</span>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>`;
 }
 
 /* ── 그리기 ─────────────────────────────────────────────── */
 function render() {
+  renderShowcase();
   const visible = getVisible();
   const view = stateOf(visible);
 
@@ -374,7 +957,7 @@ function render() {
 
   app.innerHTML =
     `<p class="count">전체 ${state.places.length}개 중 ${visible.length}개 표시</p>
-     <ul>${visible.map(cardHTML).join('')}</ul>`;
+     <ul class="place-list">${visible.map(cardHTML).join('')}</ul>`;
 }
 
 /* ── 이벤트 ─────────────────────────────────────────────── */
@@ -384,8 +967,16 @@ document.getElementById('search').addEventListener('input', e => {
 document.getElementById('quiet').addEventListener('change', e => {
   state.onlyQuiet = e.target.checked; render();
 });
-document.getElementById('sort').addEventListener('change', e => {
-  state.sortBy = e.target.value; render();
+// 정렬 버튼 3개 — 누른 버튼의 data-sort 값이 state.sortBy 가 됨
+document.getElementById('sort').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-sort]');
+  if (!btn) return;
+  state.sortBy = btn.dataset.sort;
+  document.querySelectorAll('#sort button').forEach(b => {
+    b.classList.toggle('active', b === btn);
+    b.setAttribute('aria-pressed', String(b === btn));
+  });
+  render();
 });
 
 // 시스템 뒤로가기 · 「← 목록」 버튼(history.back) 모두 여기로 들어옴
@@ -397,7 +988,7 @@ async function renderAuth() {
   try {
     const { user } = await fetch('/api/me').then(r => r.json());
     if (user === null) {
-      box.innerHTML = `<a href="/auth/kakao" style="background:#FEE500;color:#191919;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">카카오로 로그인</a>`;
+      box.innerHTML = `<a href="/auth/kakao" style="background:#FEE500;color:#191919;padding:10px 16px;border-radius:var(--radius-medium-1);text-decoration:none;font-size:14px;font-weight:600">카카오로 로그인</a>`;
       return;
     }
     const name = user.nickname === null ? '이름 없는 사용자' : user.nickname;

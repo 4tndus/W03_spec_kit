@@ -62,6 +62,14 @@ db.exec(`
     email    TEXT,
     joinedAt TEXT
   );
+
+  -- AI 한 줄 요약을 미리 저장해 두는 곳 (기존 테이블은 건드리지 않음)
+  CREATE TABLE IF NOT EXISTS place_summaries (
+    placeId     INTEGER PRIMARY KEY,
+    summary     TEXT NOT NULL,
+    reviewCount INTEGER NOT NULL,   -- 이 요약을 만들 때 쓴 리뷰 수
+    updatedAt   TEXT
+  );
 `);
 
 // ── 로그인 (M10) ───────────────────────────────────────────
@@ -207,6 +215,10 @@ function requireLogin(req, res, next) {
 // GET /api/places  →  공간 목록 + 평균 평점 + 리뷰 수
 app.get('/api/places', (req, res) => {
   const places = db.prepare('SELECT * FROM places').all();
+  // 저장된 AI 한 줄 요약 (없는 공간은 null)
+  const summaries = new Map(
+    db.prepare('SELECT placeId, summary FROM place_summaries').all().map((s) => [s.placeId, s.summary])
+  );
 
   const result = places.map((p) => {
     const rows = db.prepare('SELECT rating FROM reviews WHERE placeId = ?').all(p.id);
@@ -217,7 +229,7 @@ app.get('/api/places', (req, res) => {
       ? null
       : Math.round((rows.reduce((s, r) => s + r.rating, 0) / rows.length) * 10) / 10;
 
-    return { ...p, tags: JSON.parse(p.tags || '[]'), avg, count: rows.length };
+    return { ...p, tags: JSON.parse(p.tags || '[]'), avg, count: rows.length, summary: summaries.get(p.id) ?? null };
   });
 
   res.json(result);
@@ -264,18 +276,26 @@ app.post('/api/reviews', requireLogin, (req, res) => {
   `);
   const info = stmt.run(placeId, userId, rating, content, '[]', new Date().toISOString().slice(0, 10));
 
+  // 이 공간의 AI 요약을 새 리뷰까지 넣어 다시 만듦 — 기다리지 않고 응답은 바로 보냄.
+  // 실패해도 리뷰 저장은 이미 끝났으므로 로그만 남기고 이전 요약을 그대로 둠.
+  queueSummary(Number(placeId)).catch((e) => console.error('요약 갱신 실패:', e.message));
+
   res.json({ id: info.lastInsertRowid });
 });
 
 // ── AI 리뷰 요약 (M9) ──────────────────────────────────────
-// POST /api/summary   { placeId }
+// 요약은 미리 만들어서 place_summaries 테이블에 저장해 둡니다.
+//   - 목록 · 상세는 저장된 요약을 그대로 보여 줌 (보는 순간 AI 를 부르지 않음)
+//   - 리뷰가 새로 쓰이면 그 공간 요약만 다시 만듦 (POST /api/reviews)
+//   - 서버를 켤 때 요약이 없거나 리뷰 수가 달라진 공간을 채움 (backfillSummaries)
 //
 // ⚠ 키는 반드시 서버에만 둡니다. 브라우저에서 직접 부르면 키가 그대로 노출됩니다.
-app.post('/api/summary', async (req, res) => {
-  const rows = db.prepare('SELECT content FROM reviews WHERE placeId = ?').all(req.body.placeId);
 
-  // 리뷰가 없으면 AI 를 부르지 않습니다 — 돈이 나가는 호출입니다.
-  if (rows.length === 0) return res.json({ summary: null });
+// 한 공간의 리뷰를 Gemini 로 요약. 리뷰가 없으면 AI 를 부르지 않습니다 — 돈이 나가는 호출입니다.
+// 실패하면 예외를 던집니다.
+async function summarizeReviews(placeId) {
+  const rows = db.prepare('SELECT content FROM reviews WHERE placeId = ?').all(placeId);
+  if (rows.length === 0) return { summary: null, count: 0 };
 
   const prompt = [
     '너는 식당 리뷰를 요약한다.',
@@ -288,27 +308,87 @@ app.post('/api/summary', async (req, res) => {
     ...rows.map((r) => '- ' + r.content),
   ].join('\n');
 
-  try {
-    const KEY = process.env.GEMINI_API_KEY;
-    const r = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-      {
-        method: 'POST',
-        headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        signal: AbortSignal.timeout(45000),   // 45초 넘으면 포기 (모델이 느릴 때 20초로는 모자람)
-      }
-    );
-    const data = await r.json();
-
-    // Gemini 가 오류로 답하면 그 문장을 로그에 남기고 502
-    if (!r.ok) {
-      console.error('gemini error:', r.status, data.error && data.error.message);
-      return res.status(502).json({ error: 'summary failed' });
+  const KEY = process.env.GEMINI_API_KEY;
+  const r = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+    {
+      method: 'POST',
+      headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      signal: AbortSignal.timeout(45000),   // 45초 넘으면 포기 (모델이 느릴 때 20초로는 모자람)
     }
+  );
+  const data = await r.json();
 
-    const summary = data.candidates[0].content.parts[0].text.trim();
-    res.json({ summary });
+  // Gemini 가 오류로 답하면 그 문장을 로그에 남기고 실패로 처리
+  if (!r.ok) {
+    console.error('gemini error:', r.status, data.error && data.error.message);
+    throw new Error('gemini ' + r.status);
+  }
+
+  // 모델이 끝에 "(33자)" 같은 글자 수를 붙여 오면 지움
+  const summary = data.candidates[0].content.parts[0].text.trim()
+    .replace(/\s*[\(\[（]\s*\d+\s*자\s*[\)\]）]\s*$/, '');
+  return { summary, count: rows.length };
+}
+
+// 요약을 만들어 place_summaries 에 저장. 리뷰가 0개면 저장된 요약을 지움.
+// reviewCount 는 "몇 개의 리뷰로 만든 요약인지" — 나중에 오래된 요약인지 알아보는 데 씀.
+async function refreshSummary(placeId) {
+  const { summary, count } = await summarizeReviews(placeId);
+  if (summary === null) {
+    db.prepare('DELETE FROM place_summaries WHERE placeId = ?').run(placeId);
+    return null;
+  }
+  db.prepare(`
+    INSERT INTO place_summaries (placeId, summary, reviewCount, updatedAt) VALUES (?, ?, ?, ?)
+    ON CONFLICT(placeId) DO UPDATE SET
+      summary = excluded.summary, reviewCount = excluded.reviewCount, updatedAt = excluded.updatedAt
+  `).run(placeId, summary, count, new Date().toISOString());
+  return summary;
+}
+
+// 같은 공간의 요약을 동시에 여러 번 만들지 않게 줄 세움.
+// 만드는 도중 리뷰가 또 들어오면 끝난 뒤 한 번 더 만들어서 최신 리뷰까지 반영.
+// 실패하면 예외 — 부르는 쪽에서 반드시 catch 하세요.
+const summaryJobs = new Map();   // placeId → { rerun, done }
+function queueSummary(placeId) {
+  const running = summaryJobs.get(placeId);
+  if (running) { running.rerun = true; return running.done; }
+
+  const job = { rerun: false };
+  summaryJobs.set(placeId, job);
+  job.done = (async () => {
+    try {
+      let summary;
+      do { job.rerun = false; summary = await refreshSummary(placeId); } while (job.rerun);
+      return summary;
+    } finally {
+      summaryJobs.delete(placeId);
+    }
+  })();
+  return job.done;
+}
+
+// 서버를 켤 때: 요약이 없거나, 저장된 리뷰 수와 지금 리뷰 수가 다른 공간만 하나씩 채움
+async function backfillSummaries() {
+  if (!process.env.GEMINI_API_KEY) return;
+  const counts = db.prepare('SELECT placeId, COUNT(*) AS n FROM reviews GROUP BY placeId').all();
+  for (const { placeId, n } of counts) {
+    const saved = db.prepare('SELECT reviewCount FROM place_summaries WHERE placeId = ?').get(placeId);
+    if (saved && saved.reviewCount === n) continue;
+    try {
+      await queueSummary(placeId);
+    } catch (e) {
+      console.error('요약 채우기 실패 (placeId ' + placeId + '):', e.message);   // 키는 절대 찍지 마세요
+    }
+  }
+}
+
+// POST /api/summary   { placeId }  →  { summary }  (요약이 없을 때 상세 화면의 「요약 보기」 버튼이 씀)
+app.post('/api/summary', async (req, res) => {
+  try {
+    res.json({ summary: await queueSummary(Number(req.body.placeId)) });
   } catch (e) {
     // AI 가 실패해도 화면 전체가 멈추면 안 됩니다.
     console.error('summary failed:', e.message);   // 키는 절대 찍지 마세요
@@ -318,4 +398,5 @@ app.post('/api/summary', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`서버가 ${PORT} 번 포트에서 돌고 있습니다`);
+  backfillSummaries();   // 비어 있거나 오래된 AI 요약 채우기 (백그라운드)
 });
